@@ -2,6 +2,16 @@
 
 Written by fork/tools/release_notes.dart at each release (D16).
 
+## 1.2.2 · 2026-11-28
+
+Based on OpenNutriTracker 2.7.0.
+
+### Fixes and changes
+
+- review fixes since 1.1.0, week and month bars leave out a part-logged today, Hevy's own calories beat a tracker's
+- Health Connect workouts from Zepp import with their active calories
+- Undo bars always go after 5 s
+
 ## 1.2.1 · 2026-11-28
 
 Based on OpenNutriTracker 2.7.0.
