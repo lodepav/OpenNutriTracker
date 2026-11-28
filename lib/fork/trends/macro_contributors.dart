@@ -28,6 +28,9 @@ class MacroDaysAndFoods extends StatefulWidget {
   final String chartLabel;
   final IntakeLoader load;
 
+  /// The logical today, left out of a bar of several days.
+  final DateTime? today;
+
   const MacroDaysAndFoods({
     super.key,
     required this.metric,
@@ -37,6 +40,7 @@ class MacroDaysAndFoods extends StatefulWidget {
     required this.color,
     required this.chartLabel,
     this.load = intakesBetween,
+    this.today,
   });
 
   @override
@@ -139,6 +143,7 @@ class _MacroDaysAndFoodsState extends State<MacroDaysAndFoods> {
               DailyBarChart(
                 values: widget.series,
                 dates: widget.dates,
+                today: widget.today,
                 color: widget.color,
                 goal: widget.goal,
                 unit: 'g',

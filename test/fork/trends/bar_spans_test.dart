@@ -126,6 +126,56 @@ void main() {
     );
   });
 
+  test('a bar of several days leaves out today while it has other days '
+      'logged; a bar of today alone shows it', () {
+    // The 2nd of the month at 9:00: the 1st full, today a breakfast.
+    expect(spanMeans([2500, 400], [(start: 0, end: 2)], today: 1), [2500]);
+    expect(spanMeans([null, 400], [(start: 0, end: 2)], today: 1), [400]);
+    // The 1st of the month: the new month's bar is today.
+    expect(
+      spanMeans(
+        [2500, 2300, 400],
+        [(start: 0, end: 2), (start: 2, end: 3)],
+        today: 2,
+      ),
+      [2400, 400],
+    );
+    // A bar a day keeps today.
+    expect(
+      spanMeans(
+        [2500, 400],
+        [(start: 0, end: 1), (start: 1, end: 2)],
+        today: 1,
+      ),
+      [2500, 400],
+    );
+    expect(spanDays([2500, null, 400], (start: 0, end: 3), today: 2), [0, 1]);
+  });
+
+  testWidgets('a month bar ending today, part logged, is the month without '
+      'today, its tooltip too', (tester) async {
+    // A year to Nov 2: Nov 1 full, Nov 2 (today) a breakfast.
+    final dates = _from(DateTime(2025, 11, 3), 365);
+    await tester.pumpWidget(
+      _app(
+        DailyBarChart(
+          values: [for (var i = 0; i < 365; i++) i == 364 ? 400.0 : 2500.0],
+          dates: dates,
+          today: dates.last,
+          color: Colors.teal,
+          unit: 'kcal',
+          label: 'Calories chart',
+        ),
+      ),
+    );
+    final chart = _chart(tester);
+    expect(chart.barGroups.last.barRods.single.toY, 2500);
+    expect(
+      _tip(chart, chart.barGroups.length - 1),
+      'Average 2500 kcal\nNov 2026',
+    );
+  });
+
   test('goalRange reaches from the bar top to the goal, either way', () {
     final up = goalRange(80, 120)!;
     expect((up.lowerBy, up.upperBy), (0, 40));

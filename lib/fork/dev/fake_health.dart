@@ -38,10 +38,11 @@ class FakeWeights implements WeightSource {
   }
 }
 
-/// The same scale's body fat, every third morning, from 24% a month ago
-/// down 0.1 points a reading.
 DateTime _atLatest(DateTime at, DateTime to) =>
     at.isAfter(to) && at.difference(to) < const Duration(days: 1) ? to : at;
+
+/// The same scale's body fat, every third morning, from 24% a month ago
+/// down 0.1 points a reading.
 
 class FakeBodyFat implements BodyFatSource {
   @override

@@ -8,6 +8,7 @@ android.permission.RECEIVE_BOOT_COMPLETED           # reschedules the reminders 
 android.permission.VIBRATE                          # reminder notifications (flutter_local_notifications)
 android.permission.health.READ_EXERCISE             # Health Connect activity import (upstream's manifest)
 android.permission.health.READ_TOTAL_CALORIES_BURNED  # Health Connect activity import (upstream's manifest)
+android.permission.health.READ_ACTIVE_CALORIES_BURNED  # Health Connect workout energy (upstream's manifest, #1693)
 android.permission.REQUEST_INSTALL_PACKAGES             # the in-app updater opens Android's installer for a release APK (S76, D16; release build only)
 android.permission.ACCESS_NETWORK_STATE             # Google datatransport, which ML Kit's barcode scanner (mobile_scanner) brings in to send usage metrics to Google; upstream's to decide
 $PKG.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION       # androidx.core's guard for its own unexported receivers

@@ -225,7 +225,10 @@ class _WeeklyReportCardState extends State<WeeklyReportCard> {
     builder: (context, snapshot) {
       final today = _today();
       final first = _first(today);
-      final whole = snapshot.data;
+      // A FutureBuilder keeps the old range's weeks while the new range's load.
+      final whole = snapshot.connectionState == ConnectionState.done
+          ? snapshot.data
+          : null;
       return _card(
         context,
         today,
