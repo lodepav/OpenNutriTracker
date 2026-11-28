@@ -38,8 +38,6 @@ export const J4_TYPED = {
 export const J5_TYPED = {
   PRODUCT: { meal: 'snack', code: '2000000000008', name: 'Journey muesli bar', pattern: '^Journey muesli bar', grams: 45, per100: { kcal: 412, protein: 8.5, carbs: 62, fat: 13.2 } },
 }
-export const SCRIPTED = ['J1', 'J2', 'J3', 'J4', 'J5', 'J6']
-export const PROFILE_OF = { J1: 'ux', J2: 'owner', J3: 'ux', J4: 'owner', J5: 'ux', J6: 'owner' }
 
 const WEIGHED = new Set(['g', 'ml', 'gram', 'grams', 'milliliter', 'gml'])
 const near = (a, b, tol) => a != null && b != null && Math.abs(Number(a) - Number(b)) <= tol

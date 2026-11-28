@@ -827,7 +827,6 @@ List<int> spanDays(
   int? today,
 }) {
   final all = [for (var i = span.start; i < span.end; i++) i];
-  if (all.length < 2 || !all.contains(today)) return all;
   final others = [
     for (final i in all)
       if (i != today) i,
