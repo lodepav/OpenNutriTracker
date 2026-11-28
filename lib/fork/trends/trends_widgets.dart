@@ -818,10 +818,31 @@ List<({int start, int end})> _months(List<DateTime> dates) {
   return spans;
 }
 
-/// [values] averaged over each of [spans]: the mean of its days logged,
-/// null without any.
-DaySeries spanMeans(DaySeries values, List<({int start, int end})> spans) => [
-  for (final s in spans) meanOf(values.sublist(s.start, s.end)),
+/// The indices of [span] its bar counts: every day, but in a bar of
+/// several days not [today]'s index while another day in it is logged, so
+/// a morning's breakfast doesn't pull the week or month down.
+List<int> spanDays(
+  DaySeries values,
+  ({int start, int end}) span, {
+  int? today,
+}) {
+  final all = [for (var i = span.start; i < span.end; i++) i];
+  final others = [
+    for (final i in all)
+      if (i != today) i,
+  ];
+  return others.any((i) => values[i] != null) ? others : all;
+}
+
+/// [values] averaged over each of [spans] ([spanDays] of them): the mean
+/// of its days logged, null without any.
+DaySeries spanMeans(
+  DaySeries values,
+  List<({int start, int end})> spans, {
+  int? today,
+}) => [
+  for (final s in spans)
+    meanOf([for (final i in spanDays(values, s, today: today)) values[i]]),
 ];
 
 /// What a bar of [span] of [dates] stands for, as its tooltip says it:
@@ -924,10 +945,14 @@ class DailyBarChart extends StatelessWidget {
   final void Function(int index)? onTap;
   final int? selected;
 
+  /// The logical today, left out of a bar of several days ([spanDays]).
+  final DateTime? today;
+
   const DailyBarChart({
     super.key,
     required this.values,
     required this.dates,
+    this.today,
     required this.color,
     this.negativeColor,
     this.goal,
@@ -947,7 +972,13 @@ class DailyBarChart extends StatelessWidget {
     }
     final spans = barSpans(dates);
     final many = spans.length < values.length;
-    final bars = many ? spanMeans(values, spans) : values;
+    final bars = many
+        ? spanMeans(
+            values,
+            spans,
+            today: today == null ? null : dates.indexOf(today!),
+          )
+        : values;
     // From zero, so a day's bar is as long as its figure: half the bar,
     // half the amount.
     final range = fittedRange([

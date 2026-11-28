@@ -209,6 +209,7 @@ class TrendDetailPage extends StatelessWidget {
             color: color,
             chartLabel: '${metricTitle(context, metric)} chart',
             load: deps.loadIntakes,
+            today: state.logicalToday,
           ),
           if (dayOutcomes(
                 state.days,

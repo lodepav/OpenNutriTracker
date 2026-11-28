@@ -226,6 +226,7 @@ class _MicroDetailState extends State<MicroDetail> {
             child: DailyBarChart(
               values: series,
               dates: widget.dates,
+              today: widget.state.logicalToday,
               color: chartAccent(context),
               goal: goal,
               goalLabel: nutrient.isLimit ? 'Limit' : 'Goal',

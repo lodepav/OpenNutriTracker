@@ -53,7 +53,8 @@ const _weighInNoise = 0.25;
 /// D70's trend, one value per day from day 0 to [days] − 1, from weigh-ins
 /// keyed by day index: null before the first weigh-in, the smoothed level
 /// from it to the last, then that last level held (the slope is not
-/// extrapolated). Only real weigh-ins update it; days between get no point.
+/// extrapolated). Only real weigh-ins update it; days between are smoothed,
+/// not interpolated.
 List<double?> twoSidedTrend(Map<int, double> weighIns, int days) {
   final known = weighIns.keys.where((d) => d >= 0 && d < days).toList()..sort();
   final out = List<double?>.filled(days, null);

@@ -87,6 +87,7 @@ List<Widget> balanceBody(
             key: ValueKey(dates.first),
             values: [for (final v in series) v == null ? null : shown(v)],
             dates: span,
+            today: state.logicalToday,
             color: chartSurplus(context),
             negativeColor: chartAccent(context),
             unit: unit,

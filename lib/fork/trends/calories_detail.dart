@@ -211,6 +211,7 @@ class MacroEnergyChart extends StatelessWidget {
       for (final d in state.days)
         DateTime(d.day.year, d.day.month, d.day.day): d,
     };
+    final today = dates.indexOf(state.logicalToday);
     final bars = _bars(
       energy,
       [
@@ -219,6 +220,7 @@ class MacroEnergyChart extends StatelessWidget {
       ],
       spans,
       macros,
+      today,
     );
     // What is spoken is what is drawn: the bars' heights.
     final heights = [for (final b in bars.nonNulls) b.total];
@@ -234,6 +236,7 @@ class MacroEnergyChart extends StatelessWidget {
         (d) => d.calorieGoal,
       ).map((g) => g != null && g > 0 ? g : null).toList(),
       spans,
+      today: today,
     );
     // Ticks only where they say more than one line would.
     final tick = goals.nonNulls.map((g) => shown(g).round()).toSet().length > 1;
@@ -390,29 +393,34 @@ class MacroEnergyChart extends StatelessWidget {
 typedef _Bar = ({double total, List<double> parts});
 
 /// Each bar's energy and its macros' parts in [macros]' order, the mean of
-/// its days logged: a day without macros adds to the total, to no part.
+/// its days logged ([spanDays], without [today] in a bar of several days):
+/// a day without macros adds to the total, to no part.
 List<_Bar?> _bars(
   DaySeries energy,
   List<({double carbs, double fat, double protein})?> splits,
   List<({int start, int end})> spans,
   List<_Macro> macros,
-) => [
-  for (final s in spans)
-    if (meanOf(energy.sublist(s.start, s.end)) case final total?)
-      (
-        total: total,
-        parts: [
-          for (final m in macros)
-            meanOf([
-              for (var i = s.start; i < s.end; i++)
-                if (energy[i] != null)
-                  splits[i] == null ? 0.0 : m.of(splits[i]!),
-            ])!,
-        ],
-      )
-    else
-      null,
-];
+  int today,
+) {
+  final totals = spanMeans(energy, spans, today: today);
+  return [
+    for (final (b, s) in spans.indexed)
+      if (totals[b] case final total?)
+        (
+          total: total,
+          parts: [
+            for (final m in macros)
+              meanOf([
+                for (final i in spanDays(energy, s, today: today))
+                  if (energy[i] != null)
+                    splits[i] == null ? 0.0 : m.of(splits[i]!),
+              ])!,
+          ],
+        )
+      else
+        null,
+  ];
+}
 
 /// The logged days against their goals, and the highest and lowest.
 class DaysWentCard extends StatelessWidget {

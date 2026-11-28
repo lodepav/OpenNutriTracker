@@ -5,6 +5,7 @@ import 'package:opennutritracker/features/onboarding/domain/entity/user_goal_sel
 import 'package:opennutritracker/generated/l10n.dart';
 // [fork] S88 onboarding-goal
 import 'package:opennutritracker/fork/goal/onboarding_goal.dart';
+import 'package:opennutritracker/fork/undo/undo_delete.dart';
 // [/fork]
 
 class OnboardingGoalPageBody extends StatefulWidget {
@@ -220,6 +221,8 @@ class _OnboardingGoalPageBodyState extends State<OnboardingGoalPageBody> {
         ..showSnackBar(
           SnackBar(
             content: const Text('Plan cleared'),
+            persist: false,
+            duration: undoBarTime,
             action: SnackBarAction(
               label: 'Undo',
               onPressed: () {
