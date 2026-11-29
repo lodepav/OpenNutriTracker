@@ -1,0 +1,181 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- [fork] S50 macro-widget, one row high: energy across the top, the three
+     macros side by side below, each name over its figure so the figures share a size. Same ids as fork_macro_widget, drawn by
+     MacroWidgetProvider when the widget is too short for the stacked layout. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/fork_widget_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/fork_widget_background"
+    android:paddingStart="14dp"
+    android:paddingEnd="14dp"
+    android:paddingTop="6dp"
+    android:paddingBottom="6dp">
+
+    <LinearLayout
+        android:id="@+id/fork_widget_figures"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center_vertical"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/fork_widget_energy"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textColor="@color/fork_widget_text"
+            android:textSize="15sp"
+            android:textStyle="bold"
+            android:maxLines="1"
+            android:ellipsize="end"
+            android:text="Calories" />
+
+        <ProgressBar
+            android:id="@+id/fork_widget_energy_bar"
+            style="@android:style/Widget.ProgressBar.Horizontal"
+            android:layout_width="match_parent"
+            android:layout_height="5dp"
+            android:layout_marginTop="2dp"
+            android:max="100"
+            android:progress="0"
+            android:progressTint="@color/fork_widget_energy"
+            android:progressBackgroundTint="@color/fork_widget_muted" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:orientation="horizontal">
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:textColor="@color/fork_widget_text"
+                    android:textSize="11sp"
+                    android:maxLines="1"
+                    android:importantForAccessibility="no"
+                    android:text="Protein" />
+
+                <TextView
+                    android:id="@+id/fork_widget_protein"
+                    android:layout_width="match_parent"
+                    android:layout_height="16dp"
+                    android:textColor="@color/fork_widget_text"
+                    android:textStyle="bold"
+                    android:autoSizeTextType="uniform"
+                    android:autoSizeMinTextSize="9sp"
+                    android:autoSizeMaxTextSize="12sp"
+                    android:maxLines="1"
+                    android:text="0/0 g" />
+
+                <ProgressBar
+                    android:id="@+id/fork_widget_protein_bar"
+                    style="@android:style/Widget.ProgressBar.Horizontal"
+                    android:layout_width="match_parent"
+                    android:layout_height="4dp"
+                    android:layout_marginTop="2dp"
+                    android:max="100"
+                    android:progress="0"
+                    android:progressTint="@color/fork_widget_protein"
+                    android:progressBackgroundTint="@color/fork_widget_muted" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:layout_marginStart="10dp"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:textColor="@color/fork_widget_text"
+                    android:textSize="11sp"
+                    android:maxLines="1"
+                    android:importantForAccessibility="no"
+                    android:text="Carbs" />
+
+                <TextView
+                    android:id="@+id/fork_widget_carbs"
+                    android:layout_width="match_parent"
+                    android:layout_height="16dp"
+                    android:textColor="@color/fork_widget_text"
+                    android:textStyle="bold"
+                    android:autoSizeTextType="uniform"
+                    android:autoSizeMinTextSize="9sp"
+                    android:autoSizeMaxTextSize="12sp"
+                    android:maxLines="1"
+                    android:text="0/0 g" />
+
+                <ProgressBar
+                    android:id="@+id/fork_widget_carbs_bar"
+                    style="@android:style/Widget.ProgressBar.Horizontal"
+                    android:layout_width="match_parent"
+                    android:layout_height="4dp"
+                    android:layout_marginTop="2dp"
+                    android:max="100"
+                    android:progress="0"
+                    android:progressTint="@color/fork_widget_carbs"
+                    android:progressBackgroundTint="@color/fork_widget_muted" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:layout_marginStart="10dp"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:textColor="@color/fork_widget_text"
+                    android:textSize="11sp"
+                    android:maxLines="1"
+                    android:importantForAccessibility="no"
+                    android:text="Fat" />
+
+                <TextView
+                    android:id="@+id/fork_widget_fat"
+                    android:layout_width="match_parent"
+                    android:layout_height="16dp"
+                    android:textColor="@color/fork_widget_text"
+                    android:textStyle="bold"
+                    android:autoSizeTextType="uniform"
+                    android:autoSizeMinTextSize="9sp"
+                    android:autoSizeMaxTextSize="12sp"
+                    android:maxLines="1"
+                    android:text="0/0 g" />
+
+                <ProgressBar
+                    android:id="@+id/fork_widget_fat_bar"
+                    style="@android:style/Widget.ProgressBar.Horizontal"
+                    android:layout_width="match_parent"
+                    android:layout_height="4dp"
+                    android:layout_marginTop="2dp"
+                    android:max="100"
+                    android:progress="0"
+                    android:progressTint="@color/fork_widget_fat"
+                    android:progressBackgroundTint="@color/fork_widget_muted" />
+            </LinearLayout>
+        </LinearLayout>
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/fork_widget_empty"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:gravity="center"
+        android:textColor="@color/fork_widget_muted"
+        android:textSize="13sp"
+        android:visibility="gone"
+        android:text="Open OpenBite to show today\'s calories and macros" />
+</FrameLayout>
