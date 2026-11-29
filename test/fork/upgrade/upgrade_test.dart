@@ -291,11 +291,10 @@ final _fieldReaders = <String, Map<String, Future<Object?> Function()>>{
       'flatEnergy',
     ])
       key: () => _setting(key),
-    // No release up to 1.2.2 stored bulkFatShare: it reads as its default.
-    // shortcut: assumes no fixture holds the key; drop the removal once one does.
+    // Releases before 1.3.0 stored no bulkFatShare: it reads as its default.
     'macroProgram': () async {
       final program = await _setting('macroProgram') as Map<String, Object>?;
-      if (program == null) return null;
+      if (program == null || !_bootedBefore([1, 3, 0])) return program;
       expect(program['bulkFatShare'], MacroProgram.defaultBulkFatShare);
       return {...program}..remove('bulkFatShare');
     },
@@ -419,10 +418,23 @@ final _boxReaders = <String, Future<Object?> Function()>{
 
 /// Unpacks [fixture] into a temp folder and starts the app's storage on it;
 /// returns the facts the release wrote beside its data.
+/// The fixture version [_unpackAndBoot] last booted.
+String _booted = '';
+
+/// Whether [_booted] is older than [version], as [major, minor, patch].
+bool _bootedBefore(List<int> version) {
+  final booted = _booted.split('.').map(int.parse).toList();
+  for (var i = 0; i < version.length; i++) {
+    if (booted[i] != version[i]) return booted[i] < version[i];
+  }
+  return false;
+}
+
 Future<Map<String, dynamic>> _unpackAndBoot(
   File fixture,
   String version,
 ) async {
+  _booted = version;
   final dir = await Directory.systemTemp.createTemp('upgrade_$version');
   addTearDown(() async {
     await WeightImport.startupRun.catchError((_) {});
