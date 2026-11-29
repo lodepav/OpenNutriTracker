@@ -4,9 +4,13 @@ import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.content.SharedPreferences
+import android.os.Build
+import android.os.Bundle
+import android.util.SizeF
 import android.view.View
 import android.widget.RemoteViews
 import com.opennutritracker.ont.opennutritracker.R
+import es.antonborri.home_widget.HomeWidgetPlugin
 import es.antonborri.home_widget.HomeWidgetProvider
 import org.json.JSONObject
 import java.text.NumberFormat
@@ -17,7 +21,9 @@ import java.time.LocalDateTime
  * goals, as the app's Home last saved them (`lib/fork/widget/macro_widget.dart`). Upstream has an
  * iOS widget only. Shows a prompt to open the app while there is nothing saved, or once upstream's
  * calorie snapshot is cleared (a profile wiped or switched away); after the logical day ends it
- * shows nothing eaten against the same goals until the app is opened again.
+ * shows nothing eaten against the same goals until the app is opened again. Under
+ * [TALL_MIN_HEIGHT] dp high (one launcher row, as between a clock and a weather widget) it lays
+ * the three macros side by side under the energy instead of stacking them.
  */
 class MacroWidgetProvider : HomeWidgetProvider() {
     override fun onUpdate(
@@ -36,25 +42,71 @@ class MacroWidgetProvider : HomeWidgetProvider() {
             )
         }
         for (id in appWidgetIds) {
-            val views = RemoteViews(context.packageName, R.layout.fork_macro_widget)
-            open?.let { views.setOnClickPendingIntent(R.id.fork_widget_root, it) }
-            if (figures == null) {
-                views.setViewVisibility(R.id.fork_widget_figures, View.GONE)
-                views.setViewVisibility(R.id.fork_widget_empty, View.VISIBLE)
-            } else {
-                views.setViewVisibility(R.id.fork_widget_figures, View.VISIBLE)
-                views.setViewVisibility(R.id.fork_widget_empty, View.GONE)
-                show(views, R.id.fork_widget_energy, R.id.fork_widget_energy_bar,
-                    figures.getJSONArray("energy"), figures.getString("energyUnit"), "")
-                show(views, R.id.fork_widget_protein, R.id.fork_widget_protein_bar,
-                    figures.getJSONArray("protein"), "g", "Protein ")
-                show(views, R.id.fork_widget_carbs, R.id.fork_widget_carbs_bar,
-                    figures.getJSONArray("carbs"), "g", "Carbs ")
-                show(views, R.id.fork_widget_fat, R.id.fork_widget_fat_bar,
-                    figures.getJSONArray("fat"), "g", "Fat ")
-            }
-            appWidgetManager.updateAppWidget(id, views)
+            appWidgetManager.updateAppWidget(
+                id,
+                views(context, figures, open, appWidgetManager.getAppWidgetOptions(id)),
+            )
         }
+    }
+
+    /** Before Android 12 the layout is picked here by size, so a resize redraws. */
+    override fun onAppWidgetOptionsChanged(
+        context: Context,
+        appWidgetManager: AppWidgetManager,
+        appWidgetId: Int,
+        newOptions: Bundle,
+    ) {
+        super.onAppWidgetOptionsChanged(context, appWidgetManager, appWidgetId, newOptions)
+        onUpdate(context, appWidgetManager, intArrayOf(appWidgetId), HomeWidgetPlugin.getData(context))
+    }
+
+    /** Android 12 on picks between the two layouts itself as the widget is resized. */
+    private fun views(
+        context: Context,
+        figures: JSONObject?,
+        open: PendingIntent?,
+        options: Bundle?,
+    ): RemoteViews {
+        val tall = fill(context, R.layout.fork_macro_widget, figures, open, compact = false)
+        val wide = fill(context, R.layout.fork_macro_widget_wide, figures, open, compact = true)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            return RemoteViews(
+                mapOf(
+                    SizeF(100f, 40f) to wide,
+                    SizeF(100f, TALL_MIN_HEIGHT.toFloat()) to tall,
+                ),
+            )
+        }
+        // Portrait height; unknown (0) keeps the stacked layout.
+        val height = options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0) ?: 0
+        return if (height in 1 until TALL_MIN_HEIGHT) wide else tall
+    }
+
+    private fun fill(
+        context: Context,
+        layout: Int,
+        figures: JSONObject?,
+        open: PendingIntent?,
+        compact: Boolean,
+    ): RemoteViews {
+        val views = RemoteViews(context.packageName, layout)
+        open?.let { views.setOnClickPendingIntent(R.id.fork_widget_root, it) }
+        if (figures == null) {
+            views.setViewVisibility(R.id.fork_widget_figures, View.GONE)
+            views.setViewVisibility(R.id.fork_widget_empty, View.VISIBLE)
+        } else {
+            views.setViewVisibility(R.id.fork_widget_figures, View.VISIBLE)
+            views.setViewVisibility(R.id.fork_widget_empty, View.GONE)
+            show(views, R.id.fork_widget_energy, R.id.fork_widget_energy_bar,
+                figures.getJSONArray("energy"), figures.getString("energyUnit"), "", false)
+            show(views, R.id.fork_widget_protein, R.id.fork_widget_protein_bar,
+                figures.getJSONArray("protein"), "g", "Protein ", compact)
+            show(views, R.id.fork_widget_carbs, R.id.fork_widget_carbs_bar,
+                figures.getJSONArray("carbs"), "g", "Carbs ", compact)
+            show(views, R.id.fork_widget_fat, R.id.fork_widget_fat_bar,
+                figures.getJSONArray("fat"), "g", "Fat ", compact)
+        }
+        return views
     }
 
     /** The saved figures, eaten zeroed when their day is over; null when there are none. */
@@ -85,19 +137,35 @@ class MacroWidgetProvider : HomeWidgetProvider() {
         figures: org.json.JSONArray,
         unit: String,
         label: String,
+        compact: Boolean,
     ) {
         val eaten = figures.getInt(0)
         val goal = figures.getInt(1)
         val number = NumberFormat.getIntegerInstance()
+        val slash = if (compact) "/" else " / "
         views.setTextViewText(
             text,
-            "$label${number.format(eaten)} / ${number.format(goal)} $unit",
+            "$label${number.format(eaten)}$slash${number.format(goal)} $unit",
+        )
+        // Read aloud in words (A5), the same in both layouts.
+        views.setContentDescription(
+            text,
+            "$label${number.format(eaten)} of ${number.format(goal)} ${spoken(unit)}",
         )
         views.setProgressBar(bar, if (goal > 0) goal else 1, eaten.coerceAtMost(goal), false)
+    }
+
+    private fun spoken(unit: String) = when (unit) {
+        "g" -> "grams"
+        "kJ" -> "kilojoules"
+        else -> "calories"
     }
 
     companion object {
         const val STORAGE_KEY = "openbite_macro_widget"
         const val CALORIE_SNAPSHOT = "ont_calorie_snapshot"
+
+        /** dp: the stacked layout's four lines and bars need this much. */
+        const val TALL_MIN_HEIGHT = 140
     }
 }
