@@ -17,6 +17,7 @@ import 'package:opennutritracker/core/data/repository/user_repository.dart';
 import 'package:opennutritracker/core/utils/hive_db_provider.dart';
 import 'package:opennutritracker/core/utils/locator.dart';
 import 'package:opennutritracker/fork/adaptive/adaptive_store.dart';
+import 'package:opennutritracker/fork/adaptive/macro_program.dart';
 import 'package:opennutritracker/fork/amounts/own_portions.dart';
 import 'package:opennutritracker/fork/backup/auto_backup.dart';
 import 'package:opennutritracker/fork/bulk/photo_disclosure.dart';
@@ -279,7 +280,6 @@ final _fieldReaders = <String, Map<String, Future<Object?> Function()>>{
       'fixedKcal',
       'fixedMacros',
       'weekdayOffsets',
-      'macroProgram',
       'responsiveness',
       'activityMode',
       'countSteps',
@@ -291,6 +291,14 @@ final _fieldReaders = <String, Map<String, Future<Object?> Function()>>{
       'flatEnergy',
     ])
       key: () => _setting(key),
+    // No release up to 1.2.2 stored bulkFatShare: it reads as its default.
+    // shortcut: assumes no fixture holds the key; drop the removal once one does.
+    'macroProgram': () async {
+      final program = await _setting('macroProgram') as Map<String, Object>?;
+      if (program == null) return null;
+      expect(program['bulkFatShare'], MacroProgram.defaultBulkFatShare);
+      return {...program}..remove('bulkFatShare');
+    },
     'checkIns': () async => [
       for (final c in await AdaptiveStore().history()) c.toJson(),
     ],

@@ -301,14 +301,40 @@ class _MacroProgramFormState extends State<MacroProgramForm> {
                 }
               }),
             ),
+          if (style == MacroStyle.perKg) ...[
+            const SizedBox(height: 8),
+            Semantics(
+              header: true,
+              child: Text(
+                "A bulk's surplus to fat",
+                style: theme.textTheme.titleSmall,
+              ),
+            ),
+            Wrap(
+              spacing: 6,
+              children: [
+                for (final (i, share)
+                    in MacroProgram.bulkFatSharePresets.indexed)
+                  ChoiceChip(
+                    key: ValueKey('macro-bulk-fat-$i'),
+                    label: Text('${(share * 100).round()}%'),
+                    selected: _program.bulkFatShare == share,
+                    onSelected: (_) => setState(
+                      () => _program = _program.copyWith(bulkFatShare: share),
+                    ),
+                  ),
+              ],
+            ),
+          ],
           ?widget.grams,
           Text(
             style == MacroStyle.perKg
                 ? '${shown(_program.fatGPerKg)} g per $per of '
-                      'body weight at maintenance, the rest carbs. A cut '
-                      'takes from fat and carbs alike, and a bulk adds to '
-                      'both; fat stays at 20% of your energy or more, '
-                      'under which it is not advised.'
+                      'body weight, the rest carbs. A cut takes from carbs '
+                      'only; a bulk adds ${(_program.bulkFatShare * 100).round()}% '
+                      'of its surplus to fat and the rest to carbs. Keep fat '
+                      'at 20% of your energy or more, under which it is not '
+                      'advised.'
                 : style.explanation,
             style: theme.textTheme.bodySmall,
           ),

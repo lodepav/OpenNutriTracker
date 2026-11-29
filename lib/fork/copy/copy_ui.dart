@@ -105,6 +105,8 @@ Future<void> placeWithUndo(
   CopyEntries? copier,
   String? verb,
   Future<Placed?> Function(CopyEntries entries)? place,
+  // what [place] did beside the copy, put back once the copy is undone
+  Future<void> Function()? onUndone,
 }) async {
   final entries = copier ?? CopyEntries.fromLocator();
   final messenger = ScaffoldMessenger.maybeOf(context);
@@ -168,6 +170,7 @@ Future<void> placeWithUndo(
                   ],
             from: movedFrom,
           );
+          if (undone) await onUndone?.call();
           refreshAfterLogging();
           if (!undone) {
             messenger.showSnackBar(

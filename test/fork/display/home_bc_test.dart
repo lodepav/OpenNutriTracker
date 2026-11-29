@@ -663,5 +663,38 @@ void main() {
       expect(figure('9 g over'), figure('31 g left'));
       expect(figure('9 g over'), isNot(theme.colorScheme.error));
     });
+
+    testWidgets('on a bulk protein over comes out of fat and carbs', (
+      tester,
+    ) async {
+      DashboardWidget bulk(double share) => DashboardWidget(
+        // a new state each time, as the share is read when Home loads
+        key: ValueKey(share),
+        totalKcalSupplied: 1800,
+        totalKcalBurned: 0,
+        totalKcalDaily: 2500,
+        totalKcalLeft: 700,
+        totalCarbsIntake: 100,
+        totalFatsIntake: 40,
+        totalProteinsIntake: 150,
+        totalCarbsGoal: 250,
+        totalFatsGoal: 70,
+        totalProteinsGoal: 120,
+        loadCredit: () async => ActivityCredit.added,
+        loadOverageFatShare: () async => share,
+      );
+      // 30 g protein over is 120 kcal: at 0.3, 36 from fat (4 g), 84 from
+      // carbs (21 g) (D72)
+      await tester.pumpWidget(_app(bulk(0.3)));
+      await tester.pumpAndSettle();
+      expect(find.bySemanticsLabel(RegExp(r'^Carbs: 129 g left$')), findsOne);
+      expect(find.bySemanticsLabel(RegExp(r'^Fat: 26 g left$')), findsOne);
+
+      // Off a bulk the share is 0: carbs take it all, fat holds.
+      await tester.pumpWidget(_app(bulk(0)));
+      await tester.pumpAndSettle();
+      expect(find.bySemanticsLabel(RegExp(r'^Carbs: 120 g left$')), findsOne);
+      expect(find.bySemanticsLabel(RegExp(r'^Fat: 30 g left$')), findsOne);
+    });
   });
 }
