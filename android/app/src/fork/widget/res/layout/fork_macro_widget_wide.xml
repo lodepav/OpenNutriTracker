@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- [fork] S50 macro-widget, one row high: energy across the top, the three
-     macros side by side below. Same ids as fork_macro_widget, drawn by
+     macros side by side below, each name over its figure so the figures share a size. Same ids as fork_macro_widget, drawn by
      MacroWidgetProvider when the widget is too short for the stacked layout. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/fork_widget_root"
@@ -54,15 +54,25 @@
                 android:orientation="vertical">
 
                 <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:textColor="@color/fork_widget_text"
+                    android:textSize="11sp"
+                    android:maxLines="1"
+                    android:importantForAccessibility="no"
+                    android:text="Protein" />
+
+                <TextView
                     android:id="@+id/fork_widget_protein"
                     android:layout_width="match_parent"
                     android:layout_height="16dp"
                     android:textColor="@color/fork_widget_text"
+                    android:textStyle="bold"
                     android:autoSizeTextType="uniform"
                     android:autoSizeMinTextSize="9sp"
                     android:autoSizeMaxTextSize="12sp"
                     android:maxLines="1"
-                    android:text="Protein" />
+                    android:text="0/0 g" />
 
                 <ProgressBar
                     android:id="@+id/fork_widget_protein_bar"
@@ -84,15 +94,25 @@
                 android:orientation="vertical">
 
                 <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:textColor="@color/fork_widget_text"
+                    android:textSize="11sp"
+                    android:maxLines="1"
+                    android:importantForAccessibility="no"
+                    android:text="Carbs" />
+
+                <TextView
                     android:id="@+id/fork_widget_carbs"
                     android:layout_width="match_parent"
                     android:layout_height="16dp"
                     android:textColor="@color/fork_widget_text"
+                    android:textStyle="bold"
                     android:autoSizeTextType="uniform"
                     android:autoSizeMinTextSize="9sp"
                     android:autoSizeMaxTextSize="12sp"
                     android:maxLines="1"
-                    android:text="Carbs" />
+                    android:text="0/0 g" />
 
                 <ProgressBar
                     android:id="@+id/fork_widget_carbs_bar"
@@ -114,15 +134,25 @@
                 android:orientation="vertical">
 
                 <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:textColor="@color/fork_widget_text"
+                    android:textSize="11sp"
+                    android:maxLines="1"
+                    android:importantForAccessibility="no"
+                    android:text="Fat" />
+
+                <TextView
                     android:id="@+id/fork_widget_fat"
                     android:layout_width="match_parent"
                     android:layout_height="16dp"
                     android:textColor="@color/fork_widget_text"
+                    android:textStyle="bold"
                     android:autoSizeTextType="uniform"
                     android:autoSizeMinTextSize="9sp"
                     android:autoSizeMaxTextSize="12sp"
                     android:maxLines="1"
-                    android:text="Fat" />
+                    android:text="0/0 g" />
 
                 <ProgressBar
                     android:id="@+id/fork_widget_fat_bar"

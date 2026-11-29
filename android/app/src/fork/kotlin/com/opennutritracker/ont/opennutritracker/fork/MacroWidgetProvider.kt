@@ -145,7 +145,8 @@ class MacroWidgetProvider : HomeWidgetProvider() {
         val slash = if (compact) "/" else " / "
         views.setTextViewText(
             text,
-            "$label${number.format(eaten)}$slash${number.format(goal)} $unit",
+            // The wide layout names each macro on a line of its own.
+            "${if (compact) "" else label}${number.format(eaten)}$slash${number.format(goal)} $unit",
         )
         // Read aloud in words (A5), the same in both layouts.
         views.setContentDescription(
