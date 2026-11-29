@@ -2,6 +2,20 @@
 
 Written by fork/tools/release_notes.dart at each release (D16).
 
+## 1.3.0 · 2026-11-29
+
+Based on OpenNutriTracker 2.7.0.
+
+### New
+
+- repeating a meal drops its planned foods, fat holds on a cut and takes a share of a bulk
+- today's carb target gives up what protein and fat go over
+
+### Fixes and changes
+
+- the upgrade test reads a 1.3.0 macro program as stored
+- the macro widget fits one launcher row, four cells wide
+
 ## 1.2.2 · 2026-11-28
 
 Based on OpenNutriTracker 2.7.0.
