@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -65,10 +63,16 @@ void main() {
       expectEnergy(m, 2500);
     });
 
-    test('fat per kg is the level at maintenance; a cut or a bulk moves it '
-        'with the energy left after protein, and protein holds', () {
+    test('a cut holds fat at the level and takes the deficit from carbs; '
+        'protein holds', () {
       const program = MacroProgram();
-      // 80 kg: protein 128 g (512 kcal), fat 64 g at a maintenance of 2,500.
+      // 80 kg: protein 128 g (512 kcal), fat 64 g.
+      final maintenance = program.macrosFor(
+        kcal: 2500,
+        weightKg: 80,
+        bodyFatPercent: 20,
+      );
+      expect(maintenance.fatG, closeTo(64, 0.001));
       final cut = program.macrosFor(
         kcal: 2000,
         weightKg: 80,
@@ -76,49 +80,70 @@ void main() {
         goalKcal: -500,
       );
       expect(cut.proteinG, closeTo(128, 0.001));
-      expect(cut.fatG, closeTo(64 * 1488 / 1988, 0.001));
+      expect(cut.fatG, closeTo(64, 0.001));
+      expect(cut.carbsG, closeTo(maintenance.carbsG - 500 / 4, 0.001));
       expectEnergy(cut, 2000);
-      // Carbs and fat each lose the same share.
-      final maintenance = program.macrosFor(
-        kcal: 2500,
+    });
+
+    test('a deep cut holds fat at the level while the energy lasts, then '
+        'gives it what is left after protein', () {
+      final deep = const MacroProgram().macrosFor(
+        kcal: 1100,
         weightKg: 80,
         bodyFatPercent: 20,
+        goalKcal: -1400,
       );
-      expect(maintenance.fatG, closeTo(64, 0.001));
-      expect(
-        cut.carbsG / maintenance.carbsG,
-        closeTo(cut.fatG / maintenance.fatG, 0.001),
-      );
+      expect(deep.fatG, closeTo(64, 0.001));
+      expectEnergy(deep, 1100);
 
-      final bulk = program.macrosFor(
+      // Protein held to 60% of 800 kcal leaves 320 kcal, under 64 g of fat.
+      final capped = const MacroProgram().macrosFor(
+        kcal: 800,
+        weightKg: 80,
+        bodyFatPercent: 20,
+        goalKcal: -1700,
+      );
+      expect(capped.fatG, closeTo(320 / 9, 0.001));
+      expect(capped.carbsG, closeTo(0, 0.001));
+      expectEnergy(capped, 800);
+    });
+
+    test('a bulk adds its share of the surplus to fat, 30% by default', () {
+      final bulk = const MacroProgram().macrosFor(
         kcal: 2900,
         weightKg: 80,
         bodyFatPercent: 20,
         goalKcal: 400,
       );
       expect(bulk.proteinG, closeTo(128, 0.001));
-      expect(bulk.fatG, closeTo(64 * 2388 / 1988, 0.001));
+      expect(bulk.fatG, closeTo(64 + 0.3 * 400 / 9, 0.001));
       expectEnergy(bulk, 2900);
+
+      final half = const MacroProgram(bulkFatShare: 0.5).macrosFor(
+        kcal: 2900,
+        weightKg: 80,
+        bodyFatPercent: 20,
+        goalKcal: 400,
+      );
+      expect(half.fatG, closeTo(64 + 200 / 9, 0.001));
+      expectEnergy(half, 2900);
     });
 
-    test('a deep cut keeps fat at 20% of the energy, or the level when '
-        'that is lower', () {
-      final deep = const MacroProgram().macrosFor(
-        kcal: 1500,
+    test('a share of 0 puts the whole surplus in carbs', () {
+      const program = MacroProgram(bulkFatShare: 0);
+      final maintenance = program.macrosFor(
+        kcal: 2500,
         weightKg: 80,
         bodyFatPercent: 20,
-        goalKcal: -1000,
       );
-      expect(deep.fatG, closeTo(1500 * 0.2 / 9, 0.001));
-      expectEnergy(deep, 1500);
-
-      final low = const MacroProgram(fatGPerKg: 0.3).macrosFor(
-        kcal: 1500,
+      final bulk = program.macrosFor(
+        kcal: 2900,
         weightKg: 80,
         bodyFatPercent: 20,
-        goalKcal: -1000,
+        goalKcal: 400,
       );
-      expect(low.fatG, closeTo(24, 0.001), reason: 'the level, 0.3 × 80');
+      expect(bulk.fatG, closeTo(64, 0.001));
+      expect(bulk.carbsG, closeTo(maintenance.carbsG + 100, 0.001));
     });
 
     test('fat per kg goes only as far as the energy left after protein', () {
@@ -141,6 +166,13 @@ void main() {
       });
       expect(old.style, MacroStyle.balanced);
       expect(old.fatGPerKg, MacroProgram.defaultFatPerKg);
+      expect(old.bulkFatShare, 0.3);
+    });
+
+    test("the bulk's share round-trips", () {
+      const program = MacroProgram(bulkFatShare: 0.5);
+      expect(MacroProgram.fromJson(program.toJson()).bulkFatShare, 0.5);
+      expect(program.copyWith(fatGPerKg: 1.0).bulkFatShare, 0.5);
     });
 
     test('balanced: protein per kg, fat 30%, carbs the rest', () {
@@ -230,7 +262,7 @@ void main() {
       expect(await goals.getFatsGoal(2400), closeTo(0.8 * 80, 0.001));
     });
 
-    test("a profile's cut takes fat down with the day's energy", () async {
+    test("a profile's cut holds fat at the level", () async {
       final other = AdaptiveStore.otherProfile(
         () => Hive.openBox<dynamic>('cut'),
       );
@@ -251,12 +283,9 @@ void main() {
       );
       final goals = GetMacroGoalUsecase(_Config(), other, cutting);
       expect(await goals.getProteinsGoal(2000), closeTo(128, 0.001));
-      // Protein 512 kcal; 1,488 left today, against 1,488 less the goal at
-      // maintenance; above the 20% floor (44 g).
-      final fat = await goals.getFatsGoal(2000);
-      expect(fat, closeTo(64 * 1488 / (1488 - goalKcal), 0.001));
-      expect(fat, lessThan(64));
-      expect(fat, greaterThan(2000 * 0.2 / 9));
+      expect(goalKcal, lessThan(0));
+      // The cut comes out of carbs: fat stays at 0.8 g/kg (D34).
+      expect(await goals.getFatsGoal(2000), closeTo(64, 0.001));
     });
 
     test('the fixed grams win over the program', () async {
@@ -276,6 +305,7 @@ void main() {
           proteinGPerKg: 2.4,
           leanMass: true,
           fatGPerKg: 1.0,
+          bulkFatShare: 0.5,
         ),
       );
       expect(
@@ -444,6 +474,21 @@ void main() {
       });
     });
 
+    testWidgets("a bulk's surplus to fat is a choice for fat per kg", (
+      tester,
+    ) async {
+      final result = await open(tester, const MacroProgram(), () async {
+        await tapKey(tester, 'macro-bulk-fat-2');
+        expect(find.textContaining('adds 50% of its surplus'), findsOneWidget);
+        await tapKey(tester, 'macro-style-keto');
+        expect(find.byKey(const ValueKey('macro-bulk-fat-0')), findsNothing);
+        await tapKey(tester, 'macro-fat-1');
+      });
+      final p = result!.program!;
+      expect(p.style, MacroStyle.perKg);
+      expect(p.bulkFatShare, 0.5);
+    });
+
     testWidgets('keto stays a choice; a saved balanced one shows while saved', (
       tester,
     ) async {
@@ -524,16 +569,9 @@ void main() {
     addTearDown(() => OnboardingMacros.pending.value = null);
     final macros = OnboardingMacros.overview(user, 2937)!;
     expect(macros.proteinG, 180);
-    // 0.8 g/kg is the fat at maintenance; the cut takes it down with the
-    // energy left after protein, never under 20% of the energy (D34).
-    final maintenance = CalorieGoalCalc.getTdee(user);
-    final fat = math.max(
-      72 * (2937 - 720) / (maintenance - 720),
-      2937 * 0.2 / 9,
-    );
-    expect(macros.fatG, closeTo(fat, 0.01));
-    expect(macros.fatG, lessThan(72));
-    expect(macros.carbsG, closeTo((2937 - 720 - 9 * fat) / 4, 0.01));
+    // A cut holds fat at 0.8 g/kg and takes the deficit from carbs (D34).
+    expect(macros.fatG, closeTo(72, 0.01));
+    expect(macros.carbsG, closeTo((2937 - 720 - 9 * 72) / 4, 0.01));
   });
 
   test('the onboarding overview follows a fixed target', () {

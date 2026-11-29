@@ -75,3 +75,4 @@ there before changing anything a line touches. After adding or rewording a decis
 - **D69** A full MacroFactor import brings its steps, targets, check-ins, current weight and whole days too
 - **D70** The weight trend shown is a two-sided smoother that tracks the rate of change; the expenditure estimate keeps D13's
 - **D71** Today's carb target gives up the calories of protein and fat eaten past their targets
+- **D72** On a cut fat holds at its level; a bulk's surplus goes to fat by a chosen share

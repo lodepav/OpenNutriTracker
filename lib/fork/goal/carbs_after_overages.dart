@@ -2,18 +2,29 @@ import 'dart:math';
 
 import 'package:opennutritracker/core/utils/calc/macro_calc.dart';
 
-/// Today's carb target once protein and fat eaten past their targets have
-/// taken their calories out of it (D71). Being under either target never
-/// adds carbs, and the target stops at 0.
-double carbsGoalAfterOverages({
+/// Today's carb and fat targets once protein and fat eaten past their
+/// targets have taken their calories (D71). Fat over comes out of carbs.
+/// Protein over comes out of carbs, and by [fatShare] out of fat where fat
+/// is no target, as on a bulk (D72). Being under never adds, and neither
+/// target goes below 0.
+({double carbs, double fat}) macroGoalsAfterOverages({
   required double carbsGoal,
+  required double fatGoal,
   required double protein,
   required double proteinGoal,
   required double fat,
-  required double fatGoal,
+  double fatShare = 0,
 }) {
-  final overKcal =
-      max(0.0, protein - proteinGoal) * MacroCalc.proteinKcalPerGram +
-      max(0.0, fat - fatGoal) * MacroCalc.fatKcalPerGram;
-  return max(0.0, carbsGoal - overKcal / MacroCalc.carbsKcalPerGram);
+  final proteinOverKcal =
+      max(0.0, protein - proteinGoal) * MacroCalc.proteinKcalPerGram;
+  final fatOverKcal = max(0.0, fat - fatGoal) * MacroCalc.fatKcalPerGram;
+  final fromFat = min(
+    proteinOverKcal * fatShare,
+    max(0.0, fatGoal) * MacroCalc.fatKcalPerGram,
+  );
+  final fromCarbs = proteinOverKcal - fromFat + fatOverKcal;
+  return (
+    carbs: max(0.0, carbsGoal - fromCarbs / MacroCalc.carbsKcalPerGram),
+    fat: max(0.0, fatGoal - fromFat / MacroCalc.fatKcalPerGram),
+  );
 }

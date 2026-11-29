@@ -187,10 +187,10 @@ void main() {
         closeTo((low['kcal'] as num) * 0.6, 0.1),
       );
       expect(low['protein'], lessThan(goal('programLow')['protein']));
-      // And the 20% fat floor holds fat where the cut would scale it lower.
+      // A cut holds fat at the level, so the smaller day takes carbs (D34).
       final cut = goal('programCut', 'd-3');
-      expect((cut['fat'] as num) * 9, closeTo((cut['kcal'] as num) * 0.2, 0.1));
-      expect(cut['fat'], lessThan(goal('programCut')['fat']));
+      expect(cut['fat'], goal('programCut')['fat']);
+      expect(cut['carbs'], lessThan(goal('programCut')['carbs']));
     });
 
     test('a row written today for another day takes that day\'s goal', () {

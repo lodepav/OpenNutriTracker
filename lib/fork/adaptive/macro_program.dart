@@ -32,6 +32,10 @@ class MacroProgram {
   /// Fat per kg of body weight, for [MacroStyle.perKg].
   final double fatGPerKg;
 
+  /// The share of a bulk's surplus that goes to fat, for [MacroStyle.perKg];
+  /// carbs take the rest.
+  final double bulkFatShare;
+
   /// Moderate, high and very high: 1.6 g/kg is where the gain from more
   /// protein levels off (Morton et al. 2018), 2.0 the top of the ISSN's
   /// range for building muscle (Jäger et al. 2017) and 2.2 the gym's one
@@ -44,13 +48,12 @@ class MacroProgram {
 
   /// Low, moderate and high: about what physique athletes eat (0.8 to 1.0
   /// g/kg). Under 20% of energy from fat is not advised (ADA/ACSM 2009).
-  /// The level is fat at maintenance; a goal moves it (D34).
+  /// The level holds on a cut and at maintenance; a bulk adds to it (D34).
   static const fatPresets = [0.6, 0.8, 1.0];
   static const defaultFatPerKg = 0.8;
 
-  /// A cut takes fat no lower than this share of the day's energy, nor
-  /// below the level when the level is lower still.
-  static const minFatShare = 0.2;
+  static const bulkFatSharePresets = [0.0, 0.3, 0.5, 1.0];
+  static const defaultBulkFatShare = 0.3;
 
   /// Protein's share of energy is held to this, so a small target still
   /// leaves room for carbs and fat.
@@ -62,6 +65,7 @@ class MacroProgram {
     this.proteinGPerKg = defaultPerKg,
     this.leanMass = false,
     this.fatGPerKg = defaultFatPerKg,
+    this.bulkFatShare = defaultBulkFatShare,
   });
 
   MacroProgram copyWith({
@@ -69,11 +73,13 @@ class MacroProgram {
     double? proteinGPerKg,
     bool? leanMass,
     double? fatGPerKg,
+    double? bulkFatShare,
   }) => MacroProgram(
     style: style ?? this.style,
     proteinGPerKg: proteinGPerKg ?? this.proteinGPerKg,
     leanMass: leanMass ?? this.leanMass,
     fatGPerKg: fatGPerKg ?? this.fatGPerKg,
+    bulkFatShare: bulkFatShare ?? this.bulkFatShare,
   );
 
   Map<String, Object> toJson() => {
@@ -81,21 +87,27 @@ class MacroProgram {
     'proteinGPerKg': proteinGPerKg,
     'leanMass': leanMass,
     'fatGPerKg': fatGPerKg,
+    'bulkFatShare': bulkFatShare,
   };
 
-  /// A program saved before fat per kg takes its default.
+  /// A program saved before fat per kg, or the bulk's share, takes its
+  /// default.
   static MacroProgram fromJson(Map<dynamic, dynamic> json) => MacroProgram(
     style: MacroStyle.values.byName(json['style'] as String),
     proteinGPerKg: (json['proteinGPerKg'] as num).toDouble(),
     leanMass: json['leanMass'] as bool,
     fatGPerKg: (json['fatGPerKg'] as num?)?.toDouble() ?? defaultFatPerKg,
+    bulkFatShare:
+        ((json['bulkFatShare'] as num?)?.toDouble() ?? defaultBulkFatShare)
+            .clamp(0.0, 1.0),
   );
 
   /// The grams for a day's [kcal], for a body of [weightKg] at
   /// [bodyFatPercent]. [goalKcal] is what the goal adds to maintenance
-  /// (negative on a cut): fat per kg is the level at maintenance, and
-  /// moves by the same share as the energy left after protein, so a cut
-  /// takes from carbs and fat alike and protein holds (D34).
+  /// (negative on a cut): fat per kg holds at the level on a cut and at
+  /// maintenance, so a deficit comes out of carbs; a bulk adds
+  /// [bulkFatShare] of its surplus to fat and the rest to carbs. Protein
+  /// holds (D34).
   FixedMacros macrosFor({
     required double kcal,
     required double weightKg,
@@ -112,12 +124,10 @@ class MacroProgram {
       // Protein first, then fat, as far as the energy goes.
       MacroStyle.perKg => () {
         final level = fatGPerKg * weightKg;
-        final restAtMaintenance = rest - goalKcal;
-        final scaled = goalKcal == 0 || restAtMaintenance <= 0
-            ? level
-            : level * rest / restAtMaintenance;
-        final floor = min(level, energy * minFatShare / 9);
-        final fat = min(max(scaled, floor), max(rest, 0.0) / 9);
+        final wanted = goalKcal > 0
+            ? level + bulkFatShare * goalKcal / 9
+            : level;
+        final fat = min(wanted, max(rest, 0.0) / 9);
         return ((rest - 9 * fat) / 4, fat);
       }(),
       MacroStyle.balanced || MacroStyle.lowFat => () {

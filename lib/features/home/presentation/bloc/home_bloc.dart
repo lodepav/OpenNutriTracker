@@ -31,6 +31,8 @@ import 'package:opennutritracker/core/utils/widget/calorie_widget_writer.dart';
 // [fork] S50 macro-widget
 import 'package:opennutritracker/fork/widget/macro_widget.dart';
 import 'package:opennutritracker/fork/goal/carbs_after_overages.dart';
+import 'package:opennutritracker/fork/adaptive/adaptive_service.dart'
+    show forkOverageFatShare;
 // [/fork]
 // [fork] S182 shared-phase
 import 'package:opennutritracker/fork/phase/shared_phase.dart';
@@ -197,14 +199,15 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
       );
 
       // [fork] S609 carbs-absorb-overages: the widgets show today's carb
-      // target less protein and fat eaten past theirs; the state keeps the
-      // planned one (D71)
-      final forkCarbsGoalToday = carbsGoalAfterOverages(
+      // and fat targets less protein and fat eaten past theirs; the state
+      // keeps the planned ones (D71, D72)
+      final forkGoalsToday = macroGoalsAfterOverages(
         carbsGoal: totalCarbsGoal,
+        fatGoal: totalFatsGoal,
         protein: totalProteinsIntake,
         proteinGoal: totalProteinsGoal,
         fat: totalFatsIntake,
-        fatGoal: totalFatsGoal,
+        fatShare: await forkOverageFatShare(),
       );
       // [/fork]
 
@@ -290,9 +293,9 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
           proteinIntakeG: totalProteinsIntake.round(),
           proteinGoalG: totalProteinsGoal.round(),
           carbsIntakeG: totalCarbsIntake.round(),
-          carbsGoalG: forkCarbsGoalToday.round(), // [fork] S609
+          carbsGoalG: forkGoalsToday.carbs.round(), // [fork] S609
           fatsIntakeG: totalFatsIntake.round(),
-          fatsGoalG: totalFatsGoal.round(),
+          fatsGoalG: forkGoalsToday.fat.round(), // [fork] S609
         ),
       );
       // [fork] S50 macro-widget: the macros and the trend weight too, for
@@ -307,9 +310,9 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
           protein: totalProteinsIntake,
           proteinGoal: totalProteinsGoal,
           carbs: totalCarbsIntake,
-          carbsGoal: forkCarbsGoalToday,
+          carbsGoal: forkGoalsToday.carbs,
           fat: totalFatsIntake,
-          fatGoal: totalFatsGoal,
+          fatGoal: forkGoalsToday.fat,
         ),
         stillCurrent: () => _calorieWidgetStore.generation == widgetGeneration,
       );

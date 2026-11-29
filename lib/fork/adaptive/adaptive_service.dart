@@ -17,6 +17,7 @@ import 'package:opennutritracker/core/utils/calc/day_boundary_calc.dart';
 import 'package:opennutritracker/core/utils/locator.dart';
 import 'package:opennutritracker/fork/adaptive/activity.dart';
 import 'package:opennutritracker/fork/adaptive/adaptive_store.dart';
+import 'package:opennutritracker/fork/adaptive/macro_program.dart';
 import 'package:opennutritracker/fork/adaptive/check_in.dart';
 import 'package:opennutritracker/fork/adaptive/energy.dart';
 import 'package:opennutritracker/fork/adaptive/expenditure.dart';
@@ -814,6 +815,38 @@ Future<FixedMacros?> forkMacroGoal(
     return null;
   } finally {
     await store?.release();
+  }
+}
+
+/// The share of protein eaten past its target that comes out of fat
+/// today (D72): a fat-per-kg program's bulk share on a bulk ([goalKcal]
+/// above 0), else 0, as fat is a target on a cut, at maintenance, on a
+/// fixed target and on any other style.
+double overageFatShareOf(AdaptiveSettings settings, double goalKcal) {
+  final program = settings.macroProgram;
+  if (settings.fixedTarget ||
+      program == null ||
+      program.style != MacroStyle.perKg ||
+      goalKcal <= 0) {
+    return 0;
+  }
+  return program.bulkFatShare;
+}
+
+/// [overageFatShareOf] for today's settings and profile.
+Future<double> forkOverageFatShare() async {
+  try {
+    final settings = AdaptiveStore.settings.value;
+    if (overageFatShareOf(settings, 1) == 0) return 0;
+    final profile = await locator<GetUserUsecase>().getUserData();
+    final bodyFat =
+        await MeasurementStore().recentBodyFat(DateTime.now()) ??
+        bodyFatPercent(profile);
+    return overageFatShareOf(settings, goalKcalOf(profile, settings, bodyFat));
+  } catch (e) {
+    // Unread, protein over comes out of carbs alone, as off a bulk.
+    _log.warning('Bulk fat share unreadable: $e');
+    return 0;
   }
 }
 

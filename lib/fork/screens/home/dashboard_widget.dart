@@ -25,6 +25,8 @@ import 'package:opennutritracker/fork/display/week_bars.dart';
 import 'package:opennutritracker/fork/display/macro_foods.dart';
 import 'package:opennutritracker/fork/goal/carbs_after_overages.dart';
 import 'package:opennutritracker/fork/adaptive/activity_credit.dart';
+import 'package:opennutritracker/fork/adaptive/adaptive_service.dart'
+    show forkOverageFatShare;
 import 'package:opennutritracker/fork/adaptive/adaptive_store.dart';
 import 'package:opennutritracker/fork/adaptive/activity.dart'
     show maxDailyActivityKcal;
@@ -56,6 +58,10 @@ class DashboardWidget extends StatefulWidget {
   /// Whether activity raises the goal; the settings' own read but in tests.
   final Future<ActivityCredit> Function() loadCredit;
 
+  /// How much of protein's overage comes out of fat (D72); the settings'
+  /// own read but in tests.
+  final Future<double> Function() loadOverageFatShare;
+
   /// Home's loads, on which the credit is read again; for tests, the app's
   /// from the HomeBloc.
   final Stream<Object?>? homeLoads;
@@ -76,6 +82,7 @@ class DashboardWidget extends StatefulWidget {
     this.usesImperialUnits = false,
     this.forkDay,
     this.loadCredit = activityCredit,
+    this.loadOverageFatShare = forkOverageFatShare,
     this.homeLoads,
   });
 
@@ -90,9 +97,21 @@ class _DashboardWidgetState extends State<DashboardWidget> {
   late Future<ActivityCredit> _forkCredit = widget.loadCredit();
   late final StreamSubscription<Object?> _homeLoads;
 
-  void _readCredit() => setState(() {
-    _forkCredit = widget.loadCredit();
-  });
+  double _overageFatShare = 0;
+
+  void _readCredit() {
+    setState(() {
+      _forkCredit = widget.loadCredit();
+    });
+    _readOverageFatShare();
+  }
+
+  Future<void> _readOverageFatShare() async {
+    final share = await widget.loadOverageFatShare();
+    if (mounted && share != _overageFatShare) {
+      setState(() => _overageFatShare = share);
+    }
+  }
 
   @override
   void initState() {
@@ -100,6 +119,7 @@ class _DashboardWidgetState extends State<DashboardWidget> {
     _homeLoads = (widget.homeLoads ?? homeLoads()).listen((_) => _readCredit());
     // the target's settings, which may change with no Home load
     AdaptiveStore.settings.addListener(_readCredit);
+    _readOverageFatShare();
   }
 
   @override
@@ -109,13 +129,15 @@ class _DashboardWidgetState extends State<DashboardWidget> {
     super.dispose();
   }
 
-  // protein and fat eaten past their targets come out of carbs (D71)
-  double get _carbsGoal => carbsGoalAfterOverages(
+  // protein and fat eaten past their targets come out of carbs, and on a
+  // bulk of fat (D71, D72)
+  ({double carbs, double fat}) get _goals => macroGoalsAfterOverages(
     carbsGoal: widget.totalCarbsGoal,
+    fatGoal: widget.totalFatsGoal,
     protein: widget.totalProteinsIntake,
     proteinGoal: widget.totalProteinsGoal,
     fat: widget.totalFatsIntake,
-    fatGoal: widget.totalFatsGoal,
+    fatShare: _overageFatShare,
   );
 
   void _openKcalGoalInfoScreen() {
@@ -146,12 +168,9 @@ class _DashboardWidgetState extends State<DashboardWidget> {
             ),
             FoodsMetric.carbs: (
               eaten: widget.totalCarbsIntake,
-              goal: _carbsGoal,
+              goal: _goals.carbs,
             ),
-            FoodsMetric.fat: (
-              eaten: widget.totalFatsIntake,
-              goal: widget.totalFatsGoal,
-            ),
+            FoodsMetric.fat: (eaten: widget.totalFatsIntake, goal: _goals.fat),
             FoodsMetric.protein: (
               eaten: widget.totalProteinsIntake,
               goal: widget.totalProteinsGoal,
@@ -443,14 +462,14 @@ class _DashboardWidgetState extends State<DashboardWidget> {
                             S.of(context).carbsLabel,
                           ),
                           intake: widget.totalCarbsIntake,
-                          goal: _carbsGoal,
+                          goal: _goals.carbs,
                           color: palette.carbs,
                           identifier: 'home-macro-carbs',
                           showsEaten: showsEaten,
                           onTap: () => _openNutrientContributions(
                             MacroNutrient.carbs,
                             widget.totalCarbsIntake,
-                            _carbsGoal,
+                            _goals.carbs,
                           ),
                         ),
                         fat: _MacroLeft(
@@ -458,14 +477,14 @@ class _DashboardWidgetState extends State<DashboardWidget> {
                             S.of(context).fatLabel,
                           ),
                           intake: widget.totalFatsIntake,
-                          goal: widget.totalFatsGoal,
+                          goal: _goals.fat,
                           color: palette.fat,
                           identifier: 'home-macro-fat',
                           showsEaten: showsEaten,
                           onTap: () => _openNutrientContributions(
                             MacroNutrient.fat,
                             widget.totalFatsIntake,
-                            widget.totalFatsGoal,
+                            _goals.fat,
                           ),
                         ),
                         protein: _MacroLeft(
