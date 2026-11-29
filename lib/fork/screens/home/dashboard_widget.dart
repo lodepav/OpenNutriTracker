@@ -23,6 +23,7 @@ import 'package:opennutritracker/fork/display/motion.dart';
 import 'package:opennutritracker/fork/screens/home/home_loads.dart';
 import 'package:opennutritracker/fork/display/week_bars.dart';
 import 'package:opennutritracker/fork/display/macro_foods.dart';
+import 'package:opennutritracker/fork/goal/carbs_after_overages.dart';
 import 'package:opennutritracker/fork/adaptive/activity_credit.dart';
 import 'package:opennutritracker/fork/adaptive/adaptive_store.dart';
 import 'package:opennutritracker/fork/adaptive/activity.dart'
@@ -108,6 +109,15 @@ class _DashboardWidgetState extends State<DashboardWidget> {
     super.dispose();
   }
 
+  // protein and fat eaten past their targets come out of carbs (D71)
+  double get _carbsGoal => carbsGoalAfterOverages(
+    carbsGoal: widget.totalCarbsGoal,
+    protein: widget.totalProteinsIntake,
+    proteinGoal: widget.totalProteinsGoal,
+    fat: widget.totalFatsIntake,
+    fatGoal: widget.totalFatsGoal,
+  );
+
   void _openKcalGoalInfoScreen() {
     Navigator.of(
       context,
@@ -136,7 +146,7 @@ class _DashboardWidgetState extends State<DashboardWidget> {
             ),
             FoodsMetric.carbs: (
               eaten: widget.totalCarbsIntake,
-              goal: widget.totalCarbsGoal,
+              goal: _carbsGoal,
             ),
             FoodsMetric.fat: (
               eaten: widget.totalFatsIntake,
@@ -433,14 +443,14 @@ class _DashboardWidgetState extends State<DashboardWidget> {
                             S.of(context).carbsLabel,
                           ),
                           intake: widget.totalCarbsIntake,
-                          goal: widget.totalCarbsGoal,
+                          goal: _carbsGoal,
                           color: palette.carbs,
                           identifier: 'home-macro-carbs',
                           showsEaten: showsEaten,
                           onTap: () => _openNutrientContributions(
                             MacroNutrient.carbs,
                             widget.totalCarbsIntake,
-                            widget.totalCarbsGoal,
+                            _carbsGoal,
                           ),
                         ),
                         fat: _MacroLeft(
