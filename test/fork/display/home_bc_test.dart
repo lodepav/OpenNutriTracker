@@ -633,7 +633,8 @@ void main() {
     ) async {
       await tester.pumpWidget(_app(_dashboard()));
       await tester.pumpAndSettle();
-      expect(find.bySemanticsLabel(RegExp(r'^Carbs: 51 g left$')), findsOne);
+      // 51 g as planned, less the 9 g fat over at 9 kcal a gram (D71)
+      expect(find.bySemanticsLabel(RegExp(r'^Carbs: 31 g left$')), findsOne);
       expect(find.bySemanticsLabel(RegExp(r'^Fat: 9 g over$')), findsOne);
       expect(find.bySemanticsLabel(RegExp(r'^Protein: 78 g left$')), findsOne);
 
@@ -659,7 +660,7 @@ void main() {
               .first
               .style
               ?.color;
-      expect(figure('9 g over'), figure('51 g left'));
+      expect(figure('9 g over'), figure('31 g left'));
       expect(figure('9 g over'), isNot(theme.colorScheme.error));
     });
   });

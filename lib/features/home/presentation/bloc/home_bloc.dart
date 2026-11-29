@@ -30,6 +30,7 @@ import 'package:opennutritracker/core/utils/widget/calorie_widget_snapshot.dart'
 import 'package:opennutritracker/core/utils/widget/calorie_widget_writer.dart';
 // [fork] S50 macro-widget
 import 'package:opennutritracker/fork/widget/macro_widget.dart';
+import 'package:opennutritracker/fork/goal/carbs_after_overages.dart';
 // [/fork]
 // [fork] S182 shared-phase
 import 'package:opennutritracker/fork/phase/shared_phase.dart';
@@ -195,6 +196,18 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
         totalKcalGoal,
       );
 
+      // [fork] S609 carbs-absorb-overages: the widgets show today's carb
+      // target less protein and fat eaten past theirs; the state keeps the
+      // planned one (D71)
+      final forkCarbsGoalToday = carbsGoalAfterOverages(
+        carbsGoal: totalCarbsGoal,
+        protein: totalProteinsIntake,
+        proteinGoal: totalProteinsGoal,
+        fat: totalFatsIntake,
+        fatGoal: totalFatsGoal,
+      );
+      // [/fork]
+
       final totalKcalLeft = CalorieGoalCalc.getDailyKcalLeft(
         totalKcalGoal,
         totalKcalIntake,
@@ -277,7 +290,7 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
           proteinIntakeG: totalProteinsIntake.round(),
           proteinGoalG: totalProteinsGoal.round(),
           carbsIntakeG: totalCarbsIntake.round(),
-          carbsGoalG: totalCarbsGoal.round(),
+          carbsGoalG: forkCarbsGoalToday.round(), // [fork] S609
           fatsIntakeG: totalFatsIntake.round(),
           fatsGoalG: totalFatsGoal.round(),
         ),
@@ -294,7 +307,7 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
           protein: totalProteinsIntake,
           proteinGoal: totalProteinsGoal,
           carbs: totalCarbsIntake,
-          carbsGoal: totalCarbsGoal,
+          carbsGoal: forkCarbsGoalToday,
           fat: totalFatsIntake,
           fatGoal: totalFatsGoal,
         ),
