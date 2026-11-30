@@ -1,11 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- [fork] S50 macro-widget: drawn by MacroWidgetProvider. -->
+<!-- [fork] S50 macro-widget: drawn by MacroWidgetProvider. Fits two cells
+     by two rows (D74). -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/fork_widget_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@drawable/fork_widget_background"
-    android:padding="14dp">
+    android:padding="10dp">
 
     <LinearLayout
         android:id="@+id/fork_widget_figures"
@@ -23,6 +24,7 @@
             android:textSize="15sp"
             android:textStyle="bold"
             android:maxLines="1"
+            android:ellipsize="end"
             android:text="Calories" />
 
         <ProgressBar
@@ -40,11 +42,11 @@
             android:id="@+id/fork_widget_protein"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
+            android:layout_marginTop="4dp"
             android:textColor="@color/fork_widget_text"
-            android:textSize="13sp"
-            
+            android:textSize="12sp"
             android:maxLines="1"
+            android:ellipsize="end"
             android:text="Protein" />
 
         <ProgressBar
@@ -62,11 +64,11 @@
             android:id="@+id/fork_widget_carbs"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
+            android:layout_marginTop="4dp"
             android:textColor="@color/fork_widget_text"
-            android:textSize="13sp"
-            
+            android:textSize="12sp"
             android:maxLines="1"
+            android:ellipsize="end"
             android:text="Carbs" />
 
         <ProgressBar
@@ -84,11 +86,11 @@
             android:id="@+id/fork_widget_fat"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
+            android:layout_marginTop="4dp"
             android:textColor="@color/fork_widget_text"
-            android:textSize="13sp"
-            
+            android:textSize="12sp"
             android:maxLines="1"
+            android:ellipsize="end"
             android:text="Fat" />
 
         <ProgressBar

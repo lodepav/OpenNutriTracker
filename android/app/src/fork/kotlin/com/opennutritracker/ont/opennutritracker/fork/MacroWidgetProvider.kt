@@ -71,15 +71,21 @@ class MacroWidgetProvider : HomeWidgetProvider() {
         val wide = fill(context, R.layout.fork_macro_widget_wide, figures, open, compact = true)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             return RemoteViews(
+                // The side-by-side row needs WIDE_MIN_WIDTH; narrower, a short
+                // widget gets the stack. shortcut: two by one cuts off Fat; add a
+                // narrow one-row layout if it is placed so.
                 mapOf(
-                    SizeF(100f, 40f) to wide,
-                    SizeF(100f, TALL_MIN_HEIGHT.toFloat()) to tall,
+                    SizeF(100f, 40f) to tall,
+                    SizeF(WIDE_MIN_WIDTH.toFloat(), 40f) to wide,
+                    SizeF(WIDE_MIN_WIDTH.toFloat(), TALL_MIN_HEIGHT.toFloat()) to
+                        fill(context, R.layout.fork_macro_widget, figures, open, compact = false),
                 ),
             )
         }
         // Portrait height; unknown (0) keeps the stacked layout.
         val height = options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0) ?: 0
-        return if (height in 1 until TALL_MIN_HEIGHT) wide else tall
+        val width = options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0) ?: 0
+        return if (height in 1 until TALL_MIN_HEIGHT && width >= WIDE_MIN_WIDTH) wide else tall
     }
 
     private fun fill(
@@ -142,11 +148,12 @@ class MacroWidgetProvider : HomeWidgetProvider() {
         val eaten = figures.getInt(0)
         val goal = figures.getInt(1)
         val number = NumberFormat.getIntegerInstance()
-        val slash = if (compact) "/" else " / "
+        // The stack fits two cells wide only with nothing spare: 98/150g.
+        val gap = if (!compact && unit == "g") "" else " "
         views.setTextViewText(
             text,
             // The wide layout names each macro on a line of its own.
-            "${if (compact) "" else label}${number.format(eaten)}$slash${number.format(goal)} $unit",
+            "${if (compact) "" else label}${number.format(eaten)}/${number.format(goal)}$gap$unit",
         )
         // Read aloud in words (A5), the same in both layouts.
         views.setContentDescription(
@@ -167,6 +174,9 @@ class MacroWidgetProvider : HomeWidgetProvider() {
         const val CALORIE_SNAPSHOT = "ont_calorie_snapshot"
 
         /** dp: the stacked layout's four lines and bars need this much. */
-        const val TALL_MIN_HEIGHT = 140
+        const val TALL_MIN_HEIGHT = 150
+
+        /** dp: below this the side-by-side row loses Protein's and Carbs' figures. */
+        const val WIDE_MIN_WIDTH = 250
     }
 }
