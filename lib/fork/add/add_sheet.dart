@@ -41,7 +41,7 @@ String? addsToTodayLine({
 /// Seam S131: the + sheet after the canvas's "Add sheet · A". Search
 /// first, the meal it goes to as chips (the time's meal picked), the
 /// foods logged lately with that meal, "Log with AI" while AI meal
-/// assistance is on, then Quick add, Scan, Recipes and Measurements as
+/// assistance is on, then Quick add, Scan, Recipes and Measure as
 /// tiles. Activity is logged from the Diary.
 class AddSheet extends StatefulWidget {
   final DateTime day;
@@ -289,7 +289,7 @@ class _AddSheetState extends State<AddSheet> {
                 context,
                 id: 'add-item-measurements',
                 icon: Icons.straighten_rounded,
-                label: 'Measurements',
+                label: 'Measure',
                 onTap: _openMeasurements,
               ),
             ]),

@@ -96,7 +96,7 @@ Finder _withIdentifier(String identifier) => find.byWidgetPredicate(
 );
 
 void main() {
-  testWidgets('Measurements in place of Activity, the meals still there', (
+  testWidgets('Measure in place of Activity, the meals still there', (
     tester,
   ) async {
     await tester.pumpWidget(
@@ -104,12 +104,12 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Measurements'), findsOneWidget);
+    expect(find.text('Measure'), findsOneWidget);
     expect(find.text(l10nEn.activityLabel), findsNothing);
     expect(find.text(l10nEn.breakfastLabel), findsOneWidget);
   });
 
-  testWidgets('Measurements closes the sheet and opens Add measurements', (
+  testWidgets('Measure closes the sheet and opens Add measurements', (
     tester,
   ) async {
     final getIt = GetIt.instance;
@@ -132,7 +132,7 @@ void main() {
     );
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Measurements'));
+    await tester.tap(find.text('Measure'));
     await tester.pumpAndSettle();
 
     expect(find.byType(AddSheet), findsNothing);
@@ -314,7 +314,7 @@ void main() {
     expect(find.text(l10nEn.dinnerLabel), findsNothing, reason: 'closed');
   });
 
-  testWidgets('offers search, Quick add, Scan, Recipes and Measurements', (
+  testWidgets('offers search, Quick add, Scan, Recipes and Measure', (
     tester,
   ) async {
     await tester.pumpWidget(

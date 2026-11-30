@@ -76,4 +76,4 @@ there before changing anything a line touches. After adding or rewording a decis
 - **D70** The weight trend shown is a two-sided smoother that tracks the rate of change; the expenditure estimate keeps D13's
 - **D71** Today's carb target gives up the calories of protein and fat eaten past their targets
 - **D72** On a cut fat holds at its level; a bulk's surplus goes to fat by a chosen share
-- **D73** Body measurements are a tap away: Measure on Home and Measurements on the + sheet, which drops Activity
+- **D73** Body measurements are a tap away: Measure on Home and on the + sheet, which drops Activity
