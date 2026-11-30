@@ -77,3 +77,4 @@ there before changing anything a line touches. After adding or rewording a decis
 - **D71** Today's carb target gives up the calories of protein and fat eaten past their targets
 - **D72** On a cut fat holds at its level; a bulk's surplus goes to fat by a chosen share
 - **D73** Body measurements are a tap away: Measure on Home and on the + sheet, which drops Activity
+- **D74** The macro widget places two cells by two rows, stacked; one row four wide keeps the side-by-side layout
