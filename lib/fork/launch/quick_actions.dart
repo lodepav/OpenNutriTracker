@@ -11,7 +11,7 @@ import 'package:opennutritracker/fork/layout/layout_store.dart';
 /// launcher shortcuts by the same names, each for today and the time's meal,
 /// and the meal plan, as arranged in Arrange Home; search is off until
 /// switched on there. Weigh in opens the dialog over Home, where the
-/// shortcut opens the weight history.
+/// shortcut opens the weight history. Measure opens Add measurements.
 /// Photo log shows while AI meal assistance is on, as on the + sheet. Home
 /// stays alive under other tabs and screens, so the setting is read again
 /// each time Home shows: Settings may have changed it meanwhile.
@@ -58,6 +58,7 @@ class _QuickActionsState extends State<QuickActions> {
     'photo': (Icons.photo_camera_rounded, PhotoAction()),
     'quick-add': (Icons.bolt_rounded, QuickAddAction()),
     'weigh-in': (Icons.monitor_weight_rounded, WeighInDialogAction()),
+    'measure': (Icons.straighten_rounded, MeasureAction()),
     'meal-plan': (Icons.event_note_rounded, PlanAction()),
   };
 

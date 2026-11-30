@@ -2,17 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:opennutritracker/core/domain/entity/intake_entity.dart';
 import 'package:opennutritracker/core/domain/entity/intake_type_entity.dart';
-import 'package:opennutritracker/core/domain/entity/user_activity_entity.dart';
 import 'package:opennutritracker/core/domain/usecase/get_intake_usecase.dart';
 import 'package:opennutritracker/core/styles/app_palette.dart';
 import 'package:opennutritracker/core/styles/dimens.dart';
 import 'package:opennutritracker/core/utils/locator.dart';
 import 'package:opennutritracker/core/utils/meal_type_suggester.dart';
 import 'package:opennutritracker/core/utils/navigation_options.dart';
-import 'package:opennutritracker/fork/screens/activity/add_activity_screen.dart';
 import 'package:opennutritracker/fork/add/chosen_chips.dart';
 import 'package:opennutritracker/fork/bulk/ai_add.dart';
 import 'package:opennutritracker/fork/display/contrast.dart';
+import 'package:opennutritracker/fork/launch/launch_actions.dart';
 import 'package:opennutritracker/fork/screens/add_meal/bulk_add_screen.dart';
 import 'package:opennutritracker/features/add_meal/presentation/add_meal_screen.dart';
 import 'package:opennutritracker/features/add_meal/presentation/add_meal_type.dart';
@@ -42,10 +41,10 @@ String? addsToTodayLine({
 /// Seam S131: the + sheet after the canvas's "Add sheet · A". Search
 /// first, the meal it goes to as chips (the time's meal picked), the
 /// foods logged lately with that meal, "Log with AI" while AI meal
-/// assistance is on, then Quick add, Scan, Recipes and Activity as tiles.
+/// assistance is on, then Quick add, Scan, Recipes and Measurements as
+/// tiles. Activity is logged from the Diary.
 class AddSheet extends StatefulWidget {
   final DateTime day;
-  final bool showActivityTracking;
   final bool usesImperialUnits;
 
   /// The meal picked when the sheet opens; the time's meal when null.
@@ -58,7 +57,6 @@ class AddSheet extends StatefulWidget {
   const AddSheet({
     super.key,
     required this.day,
-    this.showActivityTracking = true,
     this.usesImperialUnits = false,
     this.suggestedType,
     this.diaryDay,
@@ -137,13 +135,10 @@ class _AddSheetState extends State<AddSheet> {
       ..pushNamed(NavigationOptions.recipesRoute, arguments: _type);
   }
 
-  void _openActivity() {
-    Navigator.of(context)
-      ..pop()
-      ..pushNamed(
-        NavigationOptions.addActivityRoute,
-        arguments: AddActivityScreenArguments(day: widget.day),
-      );
+  void _openMeasurements() {
+    final navigator = Navigator.of(context)..pop();
+    // The sheet is gone; the dialog opens over the screen under it.
+    openLaunchAction(navigator.context, const MeasureAction());
   }
 
   @override
@@ -290,14 +285,13 @@ class _AddSheetState extends State<AddSheet> {
                 label: s.recipesLabel,
                 onTap: _openRecipes,
               ),
-              if (widget.showActivityTracking)
-                actionTile(
-                  context,
-                  id: 'add-item-activity',
-                  icon: UserActivityEntity.getIconData(),
-                  label: s.activityLabel,
-                  onTap: _openActivity,
-                ),
+              actionTile(
+                context,
+                id: 'add-item-measurements',
+                icon: Icons.straighten_rounded,
+                label: 'Measurements',
+                onTap: _openMeasurements,
+              ),
             ]),
           ],
         ),

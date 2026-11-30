@@ -4,8 +4,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:intl/date_symbol_data_local.dart';
+import 'package:opennutritracker/core/domain/entity/body_weight_unit_entity.dart';
+import 'package:opennutritracker/core/domain/entity/config_entity.dart';
 import 'package:opennutritracker/core/domain/entity/intake_entity.dart';
 import 'package:opennutritracker/core/domain/entity/intake_type_entity.dart';
+import 'package:opennutritracker/core/domain/usecase/get_config_usecase.dart';
 import 'package:opennutritracker/core/domain/usecase/get_intake_usecase.dart';
 import 'package:opennutritracker/core/utils/ai_credential_storage.dart';
 import 'package:opennutritracker/fork/screens/add_meal/bulk_add_screen.dart';
@@ -23,14 +26,6 @@ import 'package:opennutritracker/fork/screens/add_meal/meal_item_card.dart';
 import '../../helpers/fake_favourites.dart';
 import '../../helpers/test_l10n.dart';
 import '../../helpers/ux_checks.dart' show cutText, pumpOnPhone;
-
-// #277: the Show Activity Tracking toggle in Settings has been wired to
-// hide every activity-related surface in the app. AddItemBottomSheet is
-// the FAB's add-something menu — when the toggle is off, the Activity
-// row at the top should disappear so the meal options are all that's on
-// offer. Locking the behaviour in here so a future refactor that drops
-// the conditional or its default trips the test instead of slipping past
-// review.
 
 Widget _wrapWithMaterial(Widget child) {
   return MaterialApp(
@@ -82,41 +77,67 @@ class _AiCredentials implements AiCredentialStorage {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
+class _Config extends Fake implements GetConfigUsecase {
+  @override
+  Future<ConfigEntity> getConfig() async => _Kg();
+}
+
+class _Kg extends Fake implements ConfigEntity {
+  @override
+  bool get usesImperialFoodUnits => false;
+  @override
+  Map<String, int> get mealKcalSharesPct => const {};
+  @override
+  BodyWeightUnit get bodyWeightUnit => BodyWeightUnit.kg;
+}
+
 Finder _withIdentifier(String identifier) => find.byWidgetPredicate(
   (widget) => widget is Semantics && widget.properties.identifier == identifier,
 );
 
 void main() {
-  testWidgets('shows the Activity tile when showActivityTracking is true', (
+  testWidgets('Measurements in place of Activity, the meals still there', (
     tester,
   ) async {
     await tester.pumpWidget(
-      _wrapWithMaterial(
-        AddSheet(day: DateTime(2026, 1, 1), showActivityTracking: true),
-      ),
+      _wrapWithMaterial(AddSheet(day: DateTime(2026, 1, 1))),
     );
     await tester.pumpAndSettle();
 
-    expect(find.text(l10nEn.activityLabel), findsOneWidget);
+    expect(find.text('Measurements'), findsOneWidget);
+    expect(find.text(l10nEn.activityLabel), findsNothing);
     expect(find.text(l10nEn.breakfastLabel), findsOneWidget);
   });
 
-  testWidgets('hides the Activity tile when showActivityTracking is false', (
+  testWidgets('Measurements closes the sheet and opens Add measurements', (
     tester,
   ) async {
+    final getIt = GetIt.instance;
+    await getIt.reset();
+    getIt.registerSingleton<GetConfigUsecase>(_Config());
+    await initializeDateFormatting('en');
     await tester.pumpWidget(
       _wrapWithMaterial(
-        AddSheet(day: DateTime(2026, 1, 1), showActivityTracking: false),
+        Builder(
+          builder: (context) => TextButton(
+            onPressed: () => showModalBottomSheet<void>(
+              context: context,
+              isScrollControlled: true,
+              builder: (_) => AddSheet(day: DateTime(2026, 1, 1)),
+            ),
+            child: const Text('open'),
+          ),
+        ),
       ),
     );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Measurements'));
     await tester.pumpAndSettle();
 
-    expect(find.text(l10nEn.activityLabel), findsNothing);
-    // Meal tiles still render so the sheet stays useful for food logging.
-    expect(find.text(l10nEn.breakfastLabel), findsOneWidget);
-    expect(find.text(l10nEn.lunchLabel), findsOneWidget);
-    expect(find.text(l10nEn.dinnerLabel), findsOneWidget);
-    expect(find.text(l10nEn.snackLabel), findsOneWidget);
+    expect(find.byType(AddSheet), findsNothing);
+    expect(find.text('Add measurements'), findsOneWidget);
+    await getIt.reset();
   });
 
   testWidgets('recent card stars have unique identifiers', (tester) async {
@@ -159,18 +180,6 @@ void main() {
     await getIt.reset();
     await favourites.dispose();
   });
-
-  testWidgets(
-    'defaults to showing the Activity tile when the flag is omitted',
-    (tester) async {
-      await tester.pumpWidget(
-        _wrapWithMaterial(AddSheet(day: DateTime(2026, 1, 1))),
-      );
-      await tester.pumpAndSettle();
-
-      expect(find.text(l10nEn.activityLabel), findsOneWidget);
-    },
-  );
 
   // the suggestion is the meal chip picked, and
   // the recent foods follow the chip
@@ -305,7 +314,9 @@ void main() {
     expect(find.text(l10nEn.dinnerLabel), findsNothing, reason: 'closed');
   });
 
-  testWidgets('offers search, Quick add, Scan and Recipes', (tester) async {
+  testWidgets('offers search, Quick add, Scan, Recipes and Measurements', (
+    tester,
+  ) async {
     await tester.pumpWidget(
       _wrapWithMaterial(AddSheet(day: DateTime(2026, 1, 1))),
     );
@@ -316,7 +327,7 @@ void main() {
       'add-item-quick-add',
       'add-item-scan',
       'add-item-recipes',
-      'add-item-activity',
+      'add-item-measurements',
     ]) {
       expect(_withIdentifier(id), findsOneWidget, reason: id);
     }

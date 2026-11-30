@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:logging/logging.dart';
+import 'package:opennutritracker/core/domain/entity/body_weight_unit_entity.dart';
 import 'package:opennutritracker/core/domain/usecase/get_config_usecase.dart';
 import 'package:opennutritracker/core/domain/usecase/get_user_usecase.dart';
 import 'package:opennutritracker/core/utils/locator.dart';
@@ -12,6 +13,7 @@ import 'package:opennutritracker/features/add_meal/presentation/widgets/quick_ad
 import 'package:opennutritracker/features/home/presentation/widgets/quick_weight_widget.dart';
 import 'package:opennutritracker/features/scanner/scanner_screen.dart';
 import 'package:opennutritracker/fork/adaptive/auto_check_in.dart';
+import 'package:opennutritracker/fork/body/body_card.dart' show addMeasurements;
 import 'package:opennutritracker/fork/plan/plan_screen.dart';
 import 'package:opennutritracker/fork/screens/add_meal/bulk_add_screen.dart';
 import 'package:opennutritracker/fork/screens/profile/weight_history_screen.dart';
@@ -67,6 +69,12 @@ class WeighInAction extends LaunchAction {
 /// opens it: Home's Weigh in tile and the weigh-in reminder's tap.
 class WeighInDialogAction extends LaunchAction {
   const WeighInDialogAction();
+}
+
+/// The Add measurements dialog over the screen showing: Home's Measure
+/// tile and the + sheet's Measurements.
+class MeasureAction extends LaunchAction {
+  const MeasureAction();
 }
 
 /// An image shared from another app, copied into the cache.
@@ -228,6 +236,12 @@ Future<void> openLaunchAction(BuildContext context, LaunchAction action) async {
         context,
         weightKg: user.weightKG,
         bodyWeightUnit: config.bodyWeightUnit,
+      );
+    case MeasureAction():
+      // Lengths in inches with pounds or stone, as on Trends.
+      await addMeasurements(
+        context,
+        imperial: config.bodyWeightUnit != BodyWeightUnit.kg,
       );
     case SharedPhotoAction(:final path):
       navigator.pushNamed(

@@ -62,6 +62,7 @@ Map<String, String> homeQuickActionNames(
   if (ai) 'photo': 'Photo log',
   'quick-add': S.of(context).quickAddCardLabel,
   'weigh-in': 'Weigh in',
+  'measure': 'Measure',
   'meal-plan': 'Meal plan',
 };
 

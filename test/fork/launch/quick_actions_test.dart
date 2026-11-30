@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
+import 'package:opennutritracker/core/domain/entity/body_weight_unit_entity.dart';
 import 'package:get_it/get_it.dart';
 import 'package:opennutritracker/core/domain/entity/config_entity.dart';
 import 'package:opennutritracker/core/domain/usecase/get_config_usecase.dart';
@@ -21,6 +23,8 @@ class _ImperialOff extends Fake implements ConfigEntity {
   bool get usesImperialFoodUnits => false;
   @override
   Map<String, int> get mealKcalSharesPct => const {};
+  @override
+  BodyWeightUnit get bodyWeightUnit => BodyWeightUnit.kg;
 }
 
 class _Ai extends Fake implements AiCredentialStorage {
@@ -195,6 +199,14 @@ void main() {
     expect(find.bySemanticsIdentifier('home-quick-search'), findsOneWidget);
     expect(find.bySemanticsIdentifier('home-quick-scan'), findsNothing);
     expect(find.bySemanticsIdentifier('home-quick-weigh-in'), findsOneWidget);
+  });
+
+  testWidgets('Measure opens Add measurements over Home', (tester) async {
+    await initializeDateFormatting('en');
+    await pump(tester);
+    await tester.tap(find.bySemanticsIdentifier('home-quick-measure'));
+    await tester.pumpAndSettle();
+    expect(find.text('Add measurements'), findsOneWidget);
   });
 
   testWidgets('the meal plan is a tile away', (tester) async {
