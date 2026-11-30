@@ -242,7 +242,6 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
           // [fork] S131
           diaryDay: _selectedPageIndex == 1 ? diaryPickedDay : null, // [fork] S131
           day: DateTime.now(),
-          showActivityTracking: config.showActivityTracking,
           usesImperialUnits: config.usesImperialFoodUnits,
           suggestedType: MealTypeSuggester.suggestFromTime(
             DateTime.now(),
