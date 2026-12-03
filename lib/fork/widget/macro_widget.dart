@@ -126,6 +126,46 @@ Future<void> publishMacroWidget(
   }
 }
 
+/// The stored widget figures [stored] with their rows in [order]; null
+/// when none are stored or they don't read as figures.
+String? macroWidgetInOrder(String? stored, List<Macro> order) {
+  if (stored == null) return null;
+  final Object? json;
+  try {
+    json = jsonDecode(stored);
+  } on FormatException {
+    return null;
+  }
+  if (json is! Map<String, dynamic>) return null;
+  return jsonEncode({
+    ...json,
+    'order': [for (final macro in order) macro.name],
+  });
+}
+
+/// Puts the widget's rows in [order] at once when it is changed in
+/// Settings, rather than at Home's next load; figures not yet written stay
+/// unwritten.
+Future<void> reorderMacroWidget(List<Macro> order) async {
+  if (!Platform.isAndroid) return;
+  try {
+    final stored = await HomeWidget.getWidgetData<String>(
+      MacroWidgetFigures.storageKey,
+    );
+    final reordered = macroWidgetInOrder(stored, order);
+    if (reordered == null) return;
+    await HomeWidget.saveWidgetData<String>(
+      MacroWidgetFigures.storageKey,
+      reordered,
+    );
+    await HomeWidget.updateWidget(
+      qualifiedAndroidName: MacroWidgetFigures.androidProvider,
+    );
+  } catch (error, stack) {
+    _log.fine('Could not reorder the macro widget', error, stack);
+  }
+}
+
 /// The trend weight for the second Android widget (`WeightWidgetProvider`):
 /// MacroFactor's smoothed weight and how far it moved in a week, already
 /// in the user's unit.

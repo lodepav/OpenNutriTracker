@@ -8,6 +8,7 @@ import 'package:opennutritracker/core/utils/reload_diary_and_trends.dart';
 import 'package:opennutritracker/fork/adaptive/adaptive_store.dart';
 import 'package:opennutritracker/fork/basket/basket_ui.dart';
 import 'package:opennutritracker/fork/display/settings_tile.dart';
+import 'package:opennutritracker/fork/widget/macro_widget.dart';
 
 /// The three main macros, in upstream's order.
 enum Macro { carbs, fat, protein }
@@ -188,6 +189,7 @@ class MacroOrderTile extends StatelessWidget {
           if (picked == null) return;
           await DisplayPrefs.setMacroOrder(picked);
           _reload();
+          await reorderMacroWidget(picked);
         },
       ),
     ),
