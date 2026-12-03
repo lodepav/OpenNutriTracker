@@ -80,3 +80,4 @@ there before changing anything a line touches. After adding or rewording a decis
 - **D74** The macro widget places two cells by two rows, stacked; one row four wide keeps the side-by-side layout
 - **D75** A food search with few Open Food Facts hits also matches its words inside brand names
 - **D76** The macro widget lists the macros in the order set in the app
+- **D77** A box that lost only its last writes is cut back to what still reads, with a copy kept

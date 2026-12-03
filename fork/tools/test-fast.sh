@@ -33,4 +33,5 @@ KEEP=(); [[ $# -eq 0 ]] && KEEP=(--file-reporter "json:$REPORT")
 flutter gen-l10n
 fork/tools/heavy.sh flutter test "${KEEP[@]}" test/_bundle_*.dart test/fork/upgrade/upgrade_test.dart \
   test/fork/diary/day_macro_goals_follow_profile_edit_test.dart test/fork/profile/demo_name_test.dart \
-  test/fork/demo/demo_per_profile_test.dart test/fork/demo/demo_legacy_mark_test.dart "$@"
+  test/fork/demo/demo_per_profile_test.dart test/fork/demo/demo_legacy_mark_test.dart \
+  test/unit_test/hive_torn_box_recovery_test.dart "$@"

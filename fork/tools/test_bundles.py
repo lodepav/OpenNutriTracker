@@ -6,9 +6,11 @@ import json
 import os
 import sys
 
-# They start the whole app, whose one-time Hive registration needs a process of its own.
+# They start the whole app, or HiveDBProvider.initHiveDB, whose one-time Hive registration needs
+# a process of its own.
 ALONE = ("upgrade_test.dart", "day_macro_goals_follow_profile_edit_test.dart",
-         "demo_name_test.dart", "demo_per_profile_test.dart", "demo_legacy_mark_test.dart")
+         "demo_name_test.dart", "demo_per_profile_test.dart", "demo_legacy_mark_test.dart",
+         "hive_torn_box_recovery_test.dart")
 
 # It reports and asserts nothing, and runs wherever the owner's labels are built: an eval to start
 # on purpose (fork/tools/verify.sh), not a check.
