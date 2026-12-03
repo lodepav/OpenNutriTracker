@@ -2,6 +2,23 @@
 
 Written by fork/tools/release_notes.dart at each release (D16).
 
+## 1.4.0 · 2026-12-03
+
+Based on OpenNutriTracker 2.7.0.
+
+### New
+
+- a box that lost only its last writes can be cut back to what still reads, with a copy kept
+- the macro widget lists the macros in the app's macro order
+- a food search with few Open Food Facts hits also matches its words inside brand names
+- the macro widget places two cells by two rows, one row four wide stays side by side
+- Measure on Home and on the + sheet opens Add measurements, in place of Activity
+
+### Fixes and changes
+
+- addressable 2.10.0 for the dependency scan
+- the macro widget reorders as soon as the order is picked in Settings
+
 ## 1.3.0 · 2026-11-29
 
 Based on OpenNutriTracker 2.7.0.
