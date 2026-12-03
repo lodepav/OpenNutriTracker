@@ -78,3 +78,4 @@ there before changing anything a line touches. After adding or rewording a decis
 - **D72** On a cut fat holds at its level; a bulk's surplus goes to fat by a chosen share
 - **D73** Body measurements are a tap away: Measure on Home and on the + sheet, which drops Activity
 - **D74** The macro widget places two cells by two rows, stacked; one row four wide keeps the side-by-side layout
+- **D75** A food search with few Open Food Facts hits also matches its words inside brand names

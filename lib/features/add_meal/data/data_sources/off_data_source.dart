@@ -11,6 +11,7 @@ import 'package:opennutritracker/core/utils/supported_language.dart';
 import 'package:opennutritracker/features/add_meal/data/dto/off/off_product_response_dto.dart';
 import 'package:opennutritracker/features/add_meal/data/dto/off/off_word_response_dto.dart';
 import 'package:opennutritracker/features/scanner/data/product_not_found_exception.dart';
+import 'package:opennutritracker/fork/off/few_hits_search.dart'; // [fork] S610
 import 'package:sentry_flutter/sentry_flutter.dart';
 
 class OFFDataSource {
@@ -36,11 +37,18 @@ class OFFDataSource {
   /// singleton, so the breaker spans searches.
   DateTime? _skipSalUntil;
 
+  // [fork] S610 few-hits-search: what a Search-a-licious answer with few
+  // hits is widened with; null keeps upstream's behaviour
+  final OffWidenSearch? _widenSearch;
+  // [/fork]
+
   OFFDataSource({
     http.Client Function()? clientFactory,
     DateTime Function()? now,
+    OffWidenSearch? widenSearch, // [fork] S610
   })  : _clientFactory = clientFactory ?? http.Client.new,
-        _now = now ?? DateTime.now;
+        _now = now ?? DateTime.now,
+        _widenSearch = widenSearch; // [fork] S610
 
   /// The app's language as a Search-a-licious relevance context, always with
   /// English appended as a fallback so non-English locales still match the
@@ -66,6 +74,20 @@ class OFFDataSource {
               OFFConst.getOffWordSearchUrl(searchString, langs: _searchLangs()),
             );
             _skipSalUntil = null;
+            // [fork] S610 few-hits-search
+            final widen = _widenSearch;
+            if (widen != null) {
+              return await widen(
+                search: searchString,
+                hits: result,
+                fetch: _fetchWordResults,
+                searchUrl: (query) => OFFConst.getOffWordSearchUrl(
+                  query,
+                  langs: _searchLangs(),
+                ),
+              );
+            }
+            // [/fork]
             return result;
           } catch (error) {
             _skipSalUntil = _now().add(_salCooldown);
