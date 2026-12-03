@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- [fork] S50 macro-widget: drawn by MacroWidgetProvider. Fits two cells
-     by two rows (D74). -->
+     by two rows (D74).
+     The three macro rows are slots filled in the app's macro order (D76),
+     each with a bar per macro colour, the one for its macro shown. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/fork_widget_root"
     android:layout_width="match_parent"
@@ -39,7 +41,7 @@
             android:progressBackgroundTint="@color/fork_widget_muted" />
 
         <TextView
-            android:id="@+id/fork_widget_protein"
+            android:id="@+id/fork_widget_slot1"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
@@ -50,7 +52,7 @@
             android:text="Protein" />
 
         <ProgressBar
-            android:id="@+id/fork_widget_protein_bar"
+            android:id="@+id/fork_widget_slot1_protein_bar"
             style="@android:style/Widget.ProgressBar.Horizontal"
             android:layout_width="match_parent"
             android:layout_height="4dp"
@@ -60,8 +62,32 @@
             android:progressTint="@color/fork_widget_protein"
             android:progressBackgroundTint="@color/fork_widget_muted" />
 
+        <ProgressBar
+            android:id="@+id/fork_widget_slot1_carbs_bar"
+            style="@android:style/Widget.ProgressBar.Horizontal"
+            android:layout_width="match_parent"
+            android:layout_height="4dp"
+            android:layout_marginTop="2dp"
+            android:max="100"
+            android:progress="0"
+            android:progressTint="@color/fork_widget_carbs"
+            android:progressBackgroundTint="@color/fork_widget_muted"
+            android:visibility="gone" />
+
+        <ProgressBar
+            android:id="@+id/fork_widget_slot1_fat_bar"
+            style="@android:style/Widget.ProgressBar.Horizontal"
+            android:layout_width="match_parent"
+            android:layout_height="4dp"
+            android:layout_marginTop="2dp"
+            android:max="100"
+            android:progress="0"
+            android:progressTint="@color/fork_widget_fat"
+            android:progressBackgroundTint="@color/fork_widget_muted"
+            android:visibility="gone" />
+
         <TextView
-            android:id="@+id/fork_widget_carbs"
+            android:id="@+id/fork_widget_slot2"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
@@ -72,7 +98,19 @@
             android:text="Carbs" />
 
         <ProgressBar
-            android:id="@+id/fork_widget_carbs_bar"
+            android:id="@+id/fork_widget_slot2_protein_bar"
+            style="@android:style/Widget.ProgressBar.Horizontal"
+            android:layout_width="match_parent"
+            android:layout_height="4dp"
+            android:layout_marginTop="2dp"
+            android:max="100"
+            android:progress="0"
+            android:progressTint="@color/fork_widget_protein"
+            android:progressBackgroundTint="@color/fork_widget_muted"
+            android:visibility="gone" />
+
+        <ProgressBar
+            android:id="@+id/fork_widget_slot2_carbs_bar"
             style="@android:style/Widget.ProgressBar.Horizontal"
             android:layout_width="match_parent"
             android:layout_height="4dp"
@@ -82,8 +120,20 @@
             android:progressTint="@color/fork_widget_carbs"
             android:progressBackgroundTint="@color/fork_widget_muted" />
 
+        <ProgressBar
+            android:id="@+id/fork_widget_slot2_fat_bar"
+            style="@android:style/Widget.ProgressBar.Horizontal"
+            android:layout_width="match_parent"
+            android:layout_height="4dp"
+            android:layout_marginTop="2dp"
+            android:max="100"
+            android:progress="0"
+            android:progressTint="@color/fork_widget_fat"
+            android:progressBackgroundTint="@color/fork_widget_muted"
+            android:visibility="gone" />
+
         <TextView
-            android:id="@+id/fork_widget_fat"
+            android:id="@+id/fork_widget_slot3"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
@@ -94,7 +144,31 @@
             android:text="Fat" />
 
         <ProgressBar
-            android:id="@+id/fork_widget_fat_bar"
+            android:id="@+id/fork_widget_slot3_protein_bar"
+            style="@android:style/Widget.ProgressBar.Horizontal"
+            android:layout_width="match_parent"
+            android:layout_height="4dp"
+            android:layout_marginTop="2dp"
+            android:max="100"
+            android:progress="0"
+            android:progressTint="@color/fork_widget_protein"
+            android:progressBackgroundTint="@color/fork_widget_muted"
+            android:visibility="gone" />
+
+        <ProgressBar
+            android:id="@+id/fork_widget_slot3_carbs_bar"
+            style="@android:style/Widget.ProgressBar.Horizontal"
+            android:layout_width="match_parent"
+            android:layout_height="4dp"
+            android:layout_marginTop="2dp"
+            android:max="100"
+            android:progress="0"
+            android:progressTint="@color/fork_widget_carbs"
+            android:progressBackgroundTint="@color/fork_widget_muted"
+            android:visibility="gone" />
+
+        <ProgressBar
+            android:id="@+id/fork_widget_slot3_fat_bar"
             style="@android:style/Widget.ProgressBar.Horizontal"
             android:layout_width="match_parent"
             android:layout_height="4dp"

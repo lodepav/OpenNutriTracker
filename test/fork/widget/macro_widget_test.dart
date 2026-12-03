@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:opennutritracker/core/domain/entity/body_weight_unit_entity.dart';
+import 'package:opennutritracker/fork/display/display_prefs.dart';
 import 'package:opennutritracker/fork/widget/macro_widget.dart';
 
 void main() {
@@ -29,7 +30,33 @@ void main() {
       'protein': [93, 150],
       'carbs': [120, 220],
       'fat': [42, 70],
+      'order': ['carbs', 'fat', 'protein'],
     });
+  });
+
+  test('the rows follow the macro order set in the app', () {
+    addTearDown(
+      () => DisplayPrefs.macroOrder.value = DisplayPrefs.upstreamOrder,
+    );
+    DisplayPrefs.macroOrder.value = [Macro.protein, Macro.carbs, Macro.fat];
+    expect(jsonDecode(figures().encode())['order'], [
+      'protein',
+      'carbs',
+      'fat',
+    ]);
+    DisplayPrefs.macroOrder.value = [Macro.fat, Macro.protein, Macro.carbs];
+    expect(jsonDecode(figures().encode())['order'], [
+      'fat',
+      'protein',
+      'carbs',
+    ]);
+  });
+
+  test('every order names each macro once, as the Android side checks', () {
+    for (final order in macroOrders) {
+      final names = [for (final m in order) m.name]..sort();
+      expect(names, ['carbs', 'fat', 'protein']);
+    }
   });
 
   test('energy in kilojoules when chosen; a bad offset is none', () {
