@@ -8,9 +8,11 @@ import 'package:opennutritracker/core/utils/calc/unit_calc.dart';
 import 'package:opennutritracker/core/utils/widget/calorie_widget_snapshot.dart';
 import 'package:opennutritracker/fork/adaptive/adaptive_service.dart';
 import 'package:opennutritracker/fork/adaptive/goal_plan.dart';
+import 'package:opennutritracker/fork/display/display_prefs.dart';
 import 'package:opennutritracker/fork/units/weight_text.dart';
 
-/// Today's energy and macros for OpenBite's Android home-screen widget
+/// Today's energy and macros, in the app's macro order, for OpenBite's
+/// Android home-screen widget
 /// (`MacroWidgetProvider`, `android/app/src/fork/kotlin`), which upstream
 /// has no Android counterpart of. Written beside upstream's calorie
 /// snapshot each time Home loads; the widget shows nothing once upstream's
@@ -35,6 +37,10 @@ class MacroWidgetFigures {
   final int fat;
   final int fatGoal;
 
+  /// The order the app lists the macros in (D76), which the widget's
+  /// three rows follow.
+  final List<Macro> order;
+
   const MacroWidgetFigures({
     required this.dayId,
     required this.offsetMinutes,
@@ -47,6 +53,7 @@ class MacroWidgetFigures {
     required this.carbsGoal,
     required this.fat,
     required this.fatGoal,
+    this.order = DisplayPrefs.upstreamOrder,
   });
 
   factory MacroWidgetFigures.fromHome({
@@ -61,6 +68,7 @@ class MacroWidgetFigures {
     required double carbsGoal,
     required double fat,
     required double fatGoal,
+    List<Macro>? order,
   }) {
     int energy(double kcal) =>
         (kilojoules ? UnitCalc.kcalToKj(kcal) : kcal).round();
@@ -76,6 +84,7 @@ class MacroWidgetFigures {
       carbsGoal: carbsGoal.round(),
       fat: fat.round(),
       fatGoal: fatGoal.round(),
+      order: order ?? DisplayPrefs.macroOrder.value,
     );
   }
 
@@ -87,6 +96,7 @@ class MacroWidgetFigures {
     'protein': [protein, proteinGoal],
     'carbs': [carbs, carbsGoal],
     'fat': [fat, fatGoal],
+    'order': [for (final macro in order) macro.name],
   };
 
   String encode() => jsonEncode(toJson());

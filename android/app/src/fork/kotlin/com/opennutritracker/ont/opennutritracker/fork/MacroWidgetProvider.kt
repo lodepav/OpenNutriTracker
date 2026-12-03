@@ -17,8 +17,8 @@ import java.text.NumberFormat
 import java.time.LocalDateTime
 
 /**
- * OpenBite's home-screen widget (seam S50): today's energy, protein, carbs and fat against their
- * goals, as the app's Home last saved them (`lib/fork/widget/macro_widget.dart`). Upstream has an
+ * OpenBite's home-screen widget (seam S50): today's energy and the three macros, in the app's
+ * macro order (D76), against their goals, as the app's Home last saved them (`lib/fork/widget/macro_widget.dart`). Upstream has an
  * iOS widget only. Shows a prompt to open the app while there is nothing saved, or once upstream's
  * calorie snapshot is cleared (a profile wiped or switched away); after the logical day ends it
  * shows nothing eaten against the same goals until the app is opened again. Under
@@ -105,14 +105,31 @@ class MacroWidgetProvider : HomeWidgetProvider() {
             views.setViewVisibility(R.id.fork_widget_empty, View.GONE)
             show(views, R.id.fork_widget_energy, R.id.fork_widget_energy_bar,
                 figures.getJSONArray("energy"), figures.getString("energyUnit"), "", false)
-            show(views, R.id.fork_widget_protein, R.id.fork_widget_protein_bar,
-                figures.getJSONArray("protein"), "g", "Protein ", compact)
-            show(views, R.id.fork_widget_carbs, R.id.fork_widget_carbs_bar,
-                figures.getJSONArray("carbs"), "g", "Carbs ", compact)
-            show(views, R.id.fork_widget_fat, R.id.fork_widget_fat_bar,
-                figures.getJSONArray("fat"), "g", "Fat ", compact)
+            // Each slot takes the macro the app's order puts there (D76), and
+            // shows the bar in that macro's colour.
+            order(figures).forEachIndexed { index, macro ->
+                val slot = SLOTS[index]
+                for ((other, bar) in slot.bars) {
+                    views.setViewVisibility(bar, if (other == macro) View.VISIBLE else View.GONE)
+                }
+                val name = NAMES.getValue(macro)
+                // Only the wide layout names a macro on a line of its own.
+                if (compact) views.setTextViewText(slot.label, name)
+                show(views, slot.text, slot.bars.getValue(macro),
+                    figures.getJSONArray(macro), "g", "$name ", compact)
+            }
         }
         return views
+    }
+
+    /**
+     * The macros in the order the app lists them; figures saved before the order was (or with a
+     * broken one) keep the widget's first order, protein, carbs, fat.
+     */
+    private fun order(figures: JSONObject): List<String> {
+        val saved = figures.optJSONArray("order") ?: return DEFAULT_ORDER
+        val order = (0 until saved.length()).map { saved.optString(it) }
+        return if (order.sorted() == DEFAULT_ORDER.sorted()) order else DEFAULT_ORDER
     }
 
     /** The saved figures, eaten zeroed when their day is over; null when there are none. */
@@ -169,7 +186,30 @@ class MacroWidgetProvider : HomeWidgetProvider() {
         else -> "calories"
     }
 
+    /** A macro row's place: its figure, its name (wide layout only) and one bar per macro. */
+    private class Slot(val text: Int, val label: Int, val bars: Map<String, Int>)
+
     companion object {
+        private val DEFAULT_ORDER = listOf("protein", "carbs", "fat")
+        private val NAMES = mapOf("protein" to "Protein", "carbs" to "Carbs", "fat" to "Fat")
+        private val SLOTS = listOf(
+            Slot(R.id.fork_widget_slot1, R.id.fork_widget_slot1_label, mapOf(
+                "protein" to R.id.fork_widget_slot1_protein_bar,
+                "carbs" to R.id.fork_widget_slot1_carbs_bar,
+                "fat" to R.id.fork_widget_slot1_fat_bar,
+            )),
+            Slot(R.id.fork_widget_slot2, R.id.fork_widget_slot2_label, mapOf(
+                "protein" to R.id.fork_widget_slot2_protein_bar,
+                "carbs" to R.id.fork_widget_slot2_carbs_bar,
+                "fat" to R.id.fork_widget_slot2_fat_bar,
+            )),
+            Slot(R.id.fork_widget_slot3, R.id.fork_widget_slot3_label, mapOf(
+                "protein" to R.id.fork_widget_slot3_protein_bar,
+                "carbs" to R.id.fork_widget_slot3_carbs_bar,
+                "fat" to R.id.fork_widget_slot3_fat_bar,
+            )),
+        )
+
         const val STORAGE_KEY = "openbite_macro_widget"
         const val CALORIE_SNAPSHOT = "ont_calorie_snapshot"
 
