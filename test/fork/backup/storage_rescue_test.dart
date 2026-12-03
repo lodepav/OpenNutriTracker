@@ -344,6 +344,24 @@ void _busyTests() {
     expect(tester.widget<TextButton>(fresh).onPressed, isNotNull);
   });
 
+  testWidgets('a box damaged at its end offers the cut back and the ways out', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      StorageRecoveryApp(
+        errorCode: 'hive_box_damaged_at_end',
+        onRetry: () async {},
+        onRecover: () async {},
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Keep everything except the last few changes'),
+      findsOneWidget,
+    );
+    expect(find.byKey(const ValueKey('storage-rescue-fresh')), findsOneWidget);
+  });
+
   testWidgets('while a way out runs, the screen is told, to turn Retry off', (
     tester,
   ) async {

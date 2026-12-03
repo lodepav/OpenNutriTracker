@@ -35,9 +35,11 @@ class StorageRescue {
 
   /// Whether moving the files aside can help: only for data that will not
   /// open. A lost or broken key still fails with the files gone, as the
-  /// kept backup box counts as data.
+  /// kept backup box counts as data. A box damaged at its end gets these
+  /// too, beside upstream's offer to cut it back.
   static bool helps(String errorCode) =>
-      errorCode == 'hive_wrong_key_or_corrupted';
+      errorCode == 'hive_wrong_key_or_corrupted' ||
+      errorCode == 'hive_box_damaged_at_end';
   static final _log = Logger('StorageRescue');
   static final _stamp = DateFormat('yyyyMMdd-HHmmss');
 
