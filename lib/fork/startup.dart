@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:http/http.dart' as http;
 import 'package:logging/logging.dart';
+import 'package:opennutritracker/features/add_meal/data/data_sources/off_data_source.dart';
 import 'package:opennutritracker/features/add_meal/data/data_sources/sp_food_data_source.dart';
 import 'package:opennutritracker/features/add_meal/data/meal_items_api_factory.dart';
 import 'package:opennutritracker/features/add_meal/data/model_meal_photo_interpreter.dart';
@@ -30,6 +31,7 @@ import 'package:opennutritracker/fork/health/nutrition_export.dart';
 import 'package:opennutritracker/fork/health/weight_import.dart';
 import 'package:opennutritracker/fork/health/weight_import_ui.dart';
 import 'package:opennutritracker/fork/leftovers/meal_photo_cache.dart';
+import 'package:opennutritracker/fork/off/few_hits_search.dart';
 import 'package:opennutritracker/fork/off/off_kinds.dart';
 import 'package:opennutritracker/fork/phases/phases.dart';
 import 'package:opennutritracker/fork/reminders/reminders.dart';
@@ -57,6 +59,8 @@ void registerFork() {
       ),
     ),
   );
+  // S610: a search with few hits also matches words inside brands (D75)
+  _replace<OFFDataSource>(() => OFFDataSource(widenSearch: widenFewHits));
   // S113: deleting today's weigh-in sets the profile weight back
   _replace<DeleteWeightLogUsecase>(
     () => DeleteWeightLogUsecase(locator(), locator()),
