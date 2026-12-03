@@ -12,11 +12,16 @@ class StorageRecoveryApp extends StatelessWidget {
   const StorageRecoveryApp({
     required this.errorCode,
     required this.onRetry,
+    this.onRecover,
     super.key,
   });
 
   final String errorCode;
   final Future<void> Function() onRetry;
+
+  /// Cuts boxes that lost their last writes back to their intact part. Only
+  /// given for `hive_box_damaged_at_end`; never for a possible wrong key.
+  final Future<void> Function()? onRecover;
 
   @override
   Widget build(BuildContext context) {
@@ -27,7 +32,11 @@ class StorageRecoveryApp extends StatelessWidget {
       theme: buildAppTheme(AppPalette.light),
       darkTheme: buildAppTheme(AppPalette.dark),
       // [/fork]
-      home: _StorageRecoveryScreen(errorCode: errorCode, onRetry: onRetry),
+      home: _StorageRecoveryScreen(
+        errorCode: errorCode,
+        onRetry: onRetry,
+        onRecover: onRecover,
+      ),
     );
   }
 }
@@ -36,10 +45,12 @@ class _StorageRecoveryScreen extends StatefulWidget {
   const _StorageRecoveryScreen({
     required this.errorCode,
     required this.onRetry,
+    required this.onRecover,
   });
 
   final String errorCode;
   final Future<void> Function() onRetry;
+  final Future<void> Function()? onRecover;
 
   @override
   State<_StorageRecoveryScreen> createState() => _StorageRecoveryScreenState();
@@ -51,6 +62,8 @@ class _StorageRecoveryScreenState extends State<_StorageRecoveryScreen> {
   // off as the panel's buttons are while Retry runs
   bool _forkRescueBusy = false;
   // [/fork]
+  bool _recovering = false;
+  String? _recoverError;
 
   Future<void> _retry() async {
     // [fork] S500 recovery-busy
@@ -63,6 +76,30 @@ class _StorageRecoveryScreenState extends State<_StorageRecoveryScreen> {
     } finally {
       if (mounted) setState(() => _retrying = false);
     }
+  }
+
+  Future<void> _recover() async {
+    // [fork] S500 recovery-busy
+    // if (_recovering || _retrying) return;
+    if (_recovering || _retrying || _forkRescueBusy) return;
+    // [/fork]
+    setState(() {
+      _recovering = true;
+      _recoverError = null;
+    });
+    try {
+      await widget.onRecover!();
+    } catch (error) {
+      if (mounted) {
+        setState(() {
+          _recovering = false;
+          _recoverError = 'Repair failed: $error';
+        });
+      }
+      return;
+    }
+    if (mounted) setState(() => _recovering = false);
+    await _retry();
   }
 
   @override
@@ -127,8 +164,10 @@ class _StorageRecoveryScreenState extends State<_StorageRecoveryScreen> {
                     identifier: 'storage-recovery-retry',
                     child: FilledButton.icon(
                       // [fork] S500 recovery-busy
-                      // onPressed: _retrying ? null : _retry,
-                      onPressed: _retrying || _forkRescueBusy ? null : _retry,
+                      // onPressed: _retrying || _recovering ? null : _retry,
+                      onPressed: _retrying || _recovering || _forkRescueBusy
+                          ? null
+                          : _retry,
                       // [/fork]
                       icon: _retrying
                           ? const SizedBox.square(
@@ -139,13 +178,54 @@ class _StorageRecoveryScreenState extends State<_StorageRecoveryScreen> {
                       label: const Text('Retry'),
                     ),
                   ),
+                  if (widget.onRecover != null) ...[
+                    const SizedBox(height: 24),
+                    Semantics(
+                      identifier: 'storage-recovery-keep-intact',
+                      child: OutlinedButton.icon(
+                        // [fork] S500 recovery-busy
+                        // onPressed: _retrying || _recovering ? null : _recover,
+                        onPressed: _retrying || _recovering || _forkRescueBusy
+                            ? null
+                            : _recover,
+                        // [/fork]
+                        icon: _recovering
+                            ? const SizedBox.square(
+                                dimension: 18,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : const Icon(Icons.healing_rounded),
+                        label: const Text(
+                          'Keep everything except the last few changes',
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'A copy of the damaged files is kept on this device.',
+                      style: Theme.of(context).textTheme.bodySmall,
+                      textAlign: TextAlign.center,
+                    ),
+                    if (_recoverError != null) ...[
+                      const SizedBox(height: 8),
+                      Text(
+                        _recoverError!,
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.error,
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
+                    ],
+                  ],
                   // [fork] S112 S500 storage-rescue: restore the automatic
                   // backup, or start again; off while Retry runs, and
                   // Retry off while it does
                   if (rescue)
                     StorageRescuePanel(
                       onRetry: widget.onRetry,
-                      busy: _retrying,
+                      busy: _retrying || _recovering,
                       onBusy: (busy) {
                         if (mounted) setState(() => _forkRescueBusy = busy);
                       },
