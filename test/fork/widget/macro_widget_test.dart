@@ -52,6 +52,21 @@ void main() {
     ]);
   });
 
+  test('a changed order rewrites only the stored rows\' order', () {
+    final reordered = macroWidgetInOrder(figures().encode(), [
+      Macro.fat,
+      Macro.protein,
+      Macro.carbs,
+    ]);
+    expect(jsonDecode(reordered!), {
+      ...figures().toJson(),
+      'order': ['fat', 'protein', 'carbs'],
+    });
+    expect(macroWidgetInOrder(null, macroOrders.first), isNull);
+    expect(macroWidgetInOrder('not json', macroOrders.first), isNull);
+    expect(macroWidgetInOrder('[1]', macroOrders.first), isNull);
+  });
+
   test('every order names each macro once, as the Android side checks', () {
     for (final order in macroOrders) {
       final names = [for (final m in order) m.name]..sort();
