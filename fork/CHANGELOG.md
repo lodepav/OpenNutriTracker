@@ -2,6 +2,18 @@
 
 Written by fork/tools/release_notes.dart at each release (D16).
 
+## 1.5.0 · 2026-12-05
+
+Based on OpenNutriTracker 2.7.0.
+
+### New
+
+- partial nutrient totals, local-first typed meals, logged foods first in search
+
+### Fixes and changes
+
+- review fixes since 1.2.2, bulk fat over counted from the lowered target, Home reloads after body fat
+
 ## 1.4.0 · 2026-12-03
 
 Based on OpenNutriTracker 2.7.0.
