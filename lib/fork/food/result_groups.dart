@@ -21,15 +21,22 @@ typedef ResultSections = ({
 /// A group whose name holds none of [query]'s words goes last: OFF finds
 /// products by brand too, and "cashews, raw" listed a sleep formula by
 /// the brand RAW.
+///
+/// [logged] (`loggedMatches`, foods of [merged] the user logged lately)
+/// lead the own foods in their order, out of the section they would be in:
+/// a food the user eats outranks a better text match from the catalogue.
 ResultSections sectionResults(
   List<MealEntity> merged, {
   List<MealEntity> basicOrder = const [],
   String query = '',
+  List<MealEntity> logged = const [],
 }) {
-  final own = <MealEntity>[];
+  final first = Set<MealEntity>.identity()..addAll(logged);
+  final own = [...first];
   final basic = <MealEntity>[];
   final groups = <Object, List<MealEntity>>{};
   for (final meal in merged) {
+    if (first.contains(meal)) continue;
     switch (meal.source) {
       case MealSourceEntity.custom || MealSourceEntity.recipe:
         own.add(meal);

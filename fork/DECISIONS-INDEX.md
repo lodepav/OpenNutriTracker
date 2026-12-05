@@ -81,3 +81,6 @@ there before changing anything a line touches. After adding or rewording a decis
 - **D75** A food search with few Open Food Facts hits also matches its words inside brand names
 - **D76** The macro widget lists the macros in the order set in the app
 - **D77** A box that lost only its last writes is cut back to what still reads, with a copy kept
+- **D78** A nutrient some of the day's foods lack shows as "≥ X" with how many foods are missing
+- **D79** A typed meal is read offline first, and only the lines it can't settle go to the AI
+- **D80** A typed search puts the foods the user logged in the last 120 days first, most logged first

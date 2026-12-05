@@ -382,7 +382,9 @@ Future<void> initLocator() async {
   );
   locator.registerFactory<AddMealBloc>(() => AddMealBloc(locator()));
   locator.registerFactory<BulkAddBloc>(
-    () => BulkAddBloc(locator(), locator(), locator()),
+    // [fork] S612 local-first-typing: confident typed lines skip the model
+    () => BulkAddBloc(locator(), locator(), locator(), localFirst: true),
+    // [/fork]
   );
   locator.registerFactory<ProductsBloc>(
     () => ProductsBloc(locator(), locator()),

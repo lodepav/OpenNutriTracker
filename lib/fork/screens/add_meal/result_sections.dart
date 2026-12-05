@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:opennutritracker/core/domain/entity/intake_entity.dart';
 import 'package:opennutritracker/core/presentation/widgets/app_card.dart';
 import 'package:opennutritracker/core/styles/app_palette.dart';
 import 'package:opennutritracker/core/styles/dimens.dart';
@@ -6,11 +7,13 @@ import 'package:opennutritracker/features/add_meal/domain/entity/meal_entity.dar
 import 'package:opennutritracker/features/add_meal/presentation/add_meal_type.dart';
 import 'package:opennutritracker/fork/food/result_groups.dart';
 import 'package:opennutritracker/fork/layout/width_cap.dart';
+import 'package:opennutritracker/fork/recents/history_boost.dart';
 import 'package:opennutritracker/fork/recents/search_sections.dart';
 import 'package:opennutritracker/fork/screens/add_meal/meal_item_card.dart';
 import 'package:opennutritracker/fork/units/energy_text.dart';
 
-/// The All list, and the Products tab's, as [sectionResults] splits it: the user's own foods, then
+/// The All list, and the Products tab's, as [sectionResults] splits it: the
+/// foods the user logged lately and the user's own foods, then
 /// "Basic foods" (the first [basicShown], the rest behind "Show more"),
 /// then "Products", where a name several products share is one row that
 /// opens in place to its products.
@@ -29,6 +32,10 @@ class ResultSections extends StatefulWidget {
   final List<MealEntity> basicOrder;
   final String query;
 
+  /// The user's logs, whose foods among [merged] go first (see
+  /// [loggedMatches]).
+  final List<IntakeEntity> history;
+
   /// A last row under the sections, as the Products tab's note that the
   /// online search found nothing.
   final Widget? footer;
@@ -45,6 +52,7 @@ class ResultSections extends StatefulWidget {
     required this.merged,
     this.basicOrder = const [],
     this.query = '',
+    this.history = const [],
     this.footer,
     this.productsHeading = true,
   });
@@ -93,6 +101,7 @@ class _ResultSectionsState extends State<ResultSections> {
       widget.merged,
       basicOrder: widget.basicOrder,
       query: widget.query,
+      logged: loggedMatches(widget.merged, widget.history, DateTime.now()),
     );
     final basic = sections.basic;
     final basicSources = _basicSources(basic);

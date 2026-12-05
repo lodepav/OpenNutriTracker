@@ -4,6 +4,8 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:opennutritracker/core/data/data_source/intake_data_source.dart';
+import 'package:opennutritracker/core/domain/entity/intake_entity.dart';
 import 'package:opennutritracker/core/domain/entity/intake_type_entity.dart';
 import 'package:opennutritracker/core/presentation/widgets/empty_hint.dart';
 import 'package:opennutritracker/core/presentation/widgets/error_dialog.dart';
@@ -42,6 +44,7 @@ import 'package:opennutritracker/fork/basket/basket_ui.dart';
 import 'package:opennutritracker/fork/screens/add_meal/result_sections.dart';
 import 'package:opennutritracker/fork/bulk/ai_add.dart';
 import 'package:opennutritracker/fork/suggest/fits_left.dart';
+import 'package:opennutritracker/fork/recents/history_boost.dart';
 import 'package:opennutritracker/fork/recents/search_sections.dart';
 import 'package:opennutritracker/fork/widget/meal_picker_chip.dart';
 import 'package:opennutritracker/fork/add/chosen_chips.dart';
@@ -103,6 +106,12 @@ class _AddMealScreenState extends State<AddMealScreen> {
   // the recents are asked for once, not from a builder on each rebuild
   bool _loadsStarted = false;
 
+  // The logs that put a typed search's foods the user eats first. The
+  // recents' forkIntakes hold one log per food, not how often it was eaten.
+  // shortcut: read once per screen, so a food logged from this screen counts
+  // on the next visit; reload on log if that shows.
+  List<IntakeEntity> _history = const [];
+
   @override
   void initState() {
     _productsBloc = locator<ProductsBloc>();
@@ -110,6 +119,22 @@ class _AddMealScreenState extends State<AddMealScreen> {
     _recentMealBloc = locator<RecentMealBloc>();
     _favouriteMealBloc = locator<FavouriteMealBloc>();
     super.initState();
+    _loadHistory();
+  }
+
+  Future<void> _loadHistory() async {
+    try {
+      final since = DateTime.now().subtract(
+        const Duration(days: historyWindowDays),
+      );
+      final history = [
+        for (final dbo in await locator<IntakeDataSource>().getAllIntakes())
+          if (dbo.dateTime.isAfter(since)) IntakeEntity.fromIntakeDBO(dbo),
+      ];
+      if (mounted) setState(() => _history = history);
+    } catch (_) {
+      // Without the history the search ranks by text alone, as before.
+    }
   }
 
   @override
@@ -734,6 +759,7 @@ class _AddMealScreenState extends State<AddMealScreen> {
                                 merged: merged,
                                 basicOrder: foods,
                                 query: query,
+                                history: _history,
                               ),
                             ),
                           ),

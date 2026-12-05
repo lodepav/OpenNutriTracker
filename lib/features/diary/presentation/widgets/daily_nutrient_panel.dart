@@ -22,6 +22,9 @@ import 'package:opennutritracker/fork/display/contrast.dart';
 import 'package:opennutritracker/fork/display/week_bars.dart'
     show weekBarColors;
 // [/fork]
+// [fork] S611 missing-nutrients: foods without a value shown, not counted as 0
+import 'package:opennutritracker/fork/display/nutrient_coverage.dart';
+// [/fork]
 
 /// Daily micronutrient summary that aggregates the nutrients reporters keep
 /// asking for — fibre, sodium, saturated fat, sugar, calcium, iron, potassium,
@@ -237,6 +240,7 @@ class _DailyNutrientPanelState extends State<DailyNutrientPanel> {
     final isWeekly = _view == _NutrientView.week;
     final source = isWeekly ? (data?.weekIntakes ?? widget.intakes) : widget.intakes;
     final totals = NutrientPanelTotals.fromIntakes(source, weekly: isWeekly);
+    final coverage = nutrientCoverage(source); // [fork] S611 missing-nutrients
     final fiberG = totals.fiberG;
     final sodiumMg = totals.sodiumMg;
     final saturatedFatG = totals.saturatedFatG;
@@ -412,6 +416,7 @@ class _DailyNutrientPanelState extends State<DailyNutrientPanel> {
             reference: row.reference,
             unit: row.unit,
             excessMatters: row.excessMatters,
+            coverage: coverage[row.key], // [fork] S611 missing-nutrients
           ),
         )
         .toList();
@@ -771,6 +776,7 @@ class _NutrientRow extends StatelessWidget {
   /// potassium, vitamin D, vitamin B12, magnesium). Affects the colour the
   /// bar turns when the user goes over.
   final bool excessMatters;
+  final NutrientCoverage? coverage; // [fork] S611 missing-nutrients
 
   const _NutrientRow({
     required this.label,
@@ -778,6 +784,7 @@ class _NutrientRow extends StatelessWidget {
     required this.reference,
     required this.unit,
     required this.excessMatters,
+    this.coverage, // [fork] S611 missing-nutrients
   });
 
   @override
@@ -789,8 +796,13 @@ class _NutrientRow extends StatelessWidget {
     final ratio = reference > 0 ? value / reference : 0.0;
     final clamped = ratio.clamp(0.0, 1.0).toDouble();
     final color = _colorForRatio(context, ratio);
-    final valueLabel = '${value.toStringAsFixed(value >= 10 ? 0 : 1)}'
+    // [fork] S611 missing-nutrients: a known sum is a lower bound, not a total
+    // final valueLabel = '${value.toStringAsFixed(value >= 10 ? 0 : 1)}'
+    final shown = value.toStringAsFixed(value >= 10 ? 0 : 1);
+    final valueLabel = '${coverage?.value(shown) ?? shown}'
         ' / ${reference.toStringAsFixed(reference >= 10 ? 0 : 1)}$unit';
+    final missingLine = coverage?.missingLine;
+    // [/fork]
 
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: Dimens.spacing8),
@@ -835,6 +847,16 @@ class _NutrientRow extends StatelessWidget {
               ),
             ],
           ),
+          // [fork] S611 missing-nutrients: how many foods the sum leaves out
+          if (missingLine != null)
+            Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: Text(
+                missingLine,
+                style: textTheme.labelSmall?.copyWith(color: palette.textMuted),
+              ),
+            ),
+          // [/fork]
           const SizedBox(height: Dimens.spacing8),
           ClipRRect(
             borderRadius: BorderRadius.circular(8.0),
