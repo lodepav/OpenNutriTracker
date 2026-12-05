@@ -41,6 +41,9 @@ import 'package:opennutritracker/fork/food/portion_words.dart';
 // [fork] S206 dish-parts
 import 'package:opennutritracker/fork/food/dish_parts.dart';
 // [/fork]
+// [fork] S612 local-first-typing
+import 'package:opennutritracker/fork/bulk/local_first.dart';
+// [/fork]
 
 part 'bulk_add_event.dart';
 part 'bulk_add_state.dart';
@@ -444,11 +447,20 @@ class BulkAddBloc extends Bloc<BulkAddEvent, BulkAddState> {
   /// True when [attempt] is no longer the read the screen is waiting on.
   bool _superseded(int attempt) => attempt != _attempt;
 
+  // [fork] S612 local-first-typing: the default keeps upstream's tests on
+  // the model path
+  final bool _localFirst;
+  // [/fork]
+
   BulkAddBloc(
     this._resolveParsedMealsUseCase,
     this._readMealTextUseCase,
-    this._readMealPhotoUseCase,
-  ) : super(const BulkAddInitial()) {
+    this._readMealPhotoUseCase, {
+    // [fork] S612 local-first-typing
+    bool localFirst = false,
+  }) : _localFirst = localFirst,
+      // [/fork]
+      super(const BulkAddInitial()) {
     on<ParseBulkTextEvent>(_onParse);
     on<ReadMealPhotoEvent>(_onReadPhoto);
     on<ReadMealPhotoFailedEvent>(
@@ -499,14 +511,45 @@ class BulkAddBloc extends Bloc<BulkAddEvent, BulkAddState> {
     final attempt = ++_attempt;
     emit(BulkAddLoadingState(attempt: attempt));
 
-    final reading = await _readMealTextUseCase.read(
-      event.text,
-      localeCode: event.localeCode,
-    );
+    // [fork] S612 local-first-typing: confident lines stay offline, only the
+    // unclear ones go to the model
+    if (!_localFirst) {
+      final reading = await _readMealTextUseCase.read(
+        event.text,
+        localeCode: event.localeCode,
+      );
+      if (emit.isDone || _superseded(attempt)) return;
+
+      await _resolveAndEmit(
+        reading.result,
+        emit,
+        attempt: attempt,
+        usesImperialUnits: event.usesImperialUnits,
+        source: reading.usedModel
+            ? BulkAddReadSource.model
+            : BulkAddReadSource.parser,
+        modelFailure: reading.modelFailure,
+      );
+      return;
+    }
+    final LocalFirstReading reading;
+    try {
+      reading = await readLocalFirst(
+        event.text,
+        localeCode: event.localeCode,
+        reader: _readMealTextUseCase,
+        resolver: _resolveParsedMealsUseCase,
+      );
+    } catch (e, stackTrace) {
+      log.severe('Bulk resolution failed', e, stackTrace);
+      if (emit.isDone || _superseded(attempt)) return;
+      emit(const BulkAddErrorState());
+      return;
+    }
     if (emit.isDone || _superseded(attempt)) return;
 
     await _resolveAndEmit(
-      reading.result,
+      reading.parsed,
       emit,
       attempt: attempt,
       usesImperialUnits: event.usesImperialUnits,
@@ -514,7 +557,9 @@ class BulkAddBloc extends Bloc<BulkAddEvent, BulkAddState> {
           ? BulkAddReadSource.model
           : BulkAddReadSource.parser,
       modelFailure: reading.modelFailure,
+      given: reading.resolved,
     );
+    // [/fork]
   }
 
   /// A photo has no deterministic reader underneath it, so unlike the text
@@ -593,6 +638,9 @@ class BulkAddBloc extends Bloc<BulkAddEvent, BulkAddState> {
     required bool usesImperialUnits,
     required BulkAddReadSource source,
     MealTextModelFailure? modelFailure,
+    // [fork] S612 local-first-typing: typed text arrives already resolved
+    List<ResolvedMealItem>? given,
+    // [/fork]
   }) async {
     if (parsed.items.isEmpty) {
       // Nothing usable. The parser's own errors still go through so the
@@ -613,13 +661,18 @@ class BulkAddBloc extends Bloc<BulkAddEvent, BulkAddState> {
       // [fork] S196 unnamed-brand: a photo's foods are the foods as eaten,
       // and so are a model's reading of typed text, in English (S204); the
       // parser's words are the user's own language, which the table lacks
-      var resolved = await _resolveParsedMealsUseCase.resolve(
-        parsed.items,
-        fromPhoto: source != BulkAddReadSource.parser,
-      );
+      // S612 local-first-typing: typed text comes resolved, each part as its
+      // reader needs
+      var resolved =
+          given ??
+          await _resolveParsedMealsUseCase.resolve(
+            parsed.items,
+            fromPhoto: source != BulkAddReadSource.parser,
+          );
       // [/fork]
-      // [fork] S206 dish-parts: a model lists a dish, then what it sees of it
-      if (source != BulkAddReadSource.parser) {
+      // [fork] S206 dish-parts, S612 local-first-typing: a model lists a dish,
+      // then what it sees of it; the given rows had theirs taken already
+      if (given == null && source != BulkAddReadSource.parser) {
         resolved = withoutDishParts(resolved);
       }
       // [/fork]
