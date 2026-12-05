@@ -22,15 +22,11 @@ import 'package:opennutritracker/core/utils/calc/macro_calc.dart';
     proteinOverKcal * fatShare,
     max(0.0, fatGoal) * MacroCalc.fatKcalPerGram,
   );
-  // Over the target as lowered, or the day ends over its energy on a bulk.
-  final fatOverKcal = max(
-    0.0,
-    fat * MacroCalc.fatKcalPerGram -
-        (max(0.0, fatGoal) * MacroCalc.fatKcalPerGram - fromFat),
-  );
+  final fatTarget = max(0.0, fatGoal - fromFat / MacroCalc.fatKcalPerGram);
+  final fatOverKcal = max(0.0, fat - fatTarget) * MacroCalc.fatKcalPerGram;
   final fromCarbs = proteinOverKcal - fromFat + fatOverKcal;
   return (
     carbs: max(0.0, carbsGoal - fromCarbs / MacroCalc.carbsKcalPerGram),
-    fat: max(0.0, fatGoal - fromFat / MacroCalc.fatKcalPerGram),
+    fat: fatTarget,
   );
 }
