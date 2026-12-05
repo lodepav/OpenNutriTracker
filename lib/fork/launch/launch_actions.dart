@@ -13,7 +13,11 @@ import 'package:opennutritracker/features/add_meal/presentation/widgets/quick_ad
 import 'package:opennutritracker/features/home/presentation/widgets/quick_weight_widget.dart';
 import 'package:opennutritracker/features/scanner/scanner_screen.dart';
 import 'package:opennutritracker/fork/adaptive/auto_check_in.dart';
+import 'package:opennutritracker/fork/basket/basket_ui.dart'
+    show refreshAfterLogging;
 import 'package:opennutritracker/fork/body/body_card.dart' show addMeasurements;
+import 'package:opennutritracker/fork/body/measurement_store.dart'
+    show BodyMetric;
 import 'package:opennutritracker/fork/plan/plan_screen.dart';
 import 'package:opennutritracker/fork/screens/add_meal/bulk_add_screen.dart';
 import 'package:opennutritracker/fork/screens/profile/weight_history_screen.dart';
@@ -239,10 +243,12 @@ Future<void> openLaunchAction(BuildContext context, LaunchAction action) async {
       );
     case MeasureAction():
       // Lengths in inches with pounds or stone, as on Trends.
-      await addMeasurements(
+      final saved = await addMeasurements(
         context,
         imperial: config.bodyWeightUnit != BodyWeightUnit.kg,
       );
+      // Body fat moves lean-mass protein and adaptive targets Home shows.
+      if (saved?.contains(BodyMetric.bodyFat) ?? false) refreshAfterLogging();
     case SharedPhotoAction(:final path):
       navigator.pushNamed(
         NavigationOptions.bulkAddRoute,
