@@ -67,4 +67,12 @@ void main() {
     // 200 kcal over: 90 from fat, 110 from carbs
     expect(small, (carbs: 200 - 110 / 4, fat: 0.0));
   });
+
+  test('on a bulk fat is over once it passes the lowered target', () {
+    // 400 kcal protein over: 120 kcal from fat (target 56.7 g), 280 from
+    // carbs; eating the planned 70 g fat is 120 kcal over the lowered target
+    final goals = _goals(protein: 250, fat: 70, fatShare: 0.3);
+    expect(goals.fat, closeTo(70 - 120 / 9, 1e-9));
+    expect(goals.carbs, closeTo(200 - 400 / 4, 1e-9));
+  });
 }
