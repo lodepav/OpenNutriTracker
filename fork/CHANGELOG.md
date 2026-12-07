@@ -2,6 +2,15 @@
 
 Written by fork/tools/release_notes.dart at each release (D16).
 
+## 1.6.0 · 2026-12-07
+
+Based on OpenNutriTracker 2.7.0.
+
+### New
+
+- Quick add takes more nutrients, review fixes for OFF corrections and salt input
+- edited OFF products stick, fibre-aware energy check, salt in g, OFF corrections
+
 ## 1.5.0 · 2026-12-05
 
 Based on OpenNutriTracker 2.7.0.
