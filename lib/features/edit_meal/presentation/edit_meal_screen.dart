@@ -1,5 +1,7 @@
 import 'dart:async';
-import 'dart:math' as math;
+// [fork] S614 energy-fibre: the check moved to energyAddsUp
+// import 'dart:math' as math;
+// [/fork]
 
 // [fork] S272 meal-photo-evict: no File left here
 // import 'dart:io';
@@ -59,6 +61,8 @@ import 'package:opennutritracker/fork/widget/toolbar_height.dart'; // [fork] S13
 import 'package:opennutritracker/fork/edit_meal/simple_form.dart'; // [fork] S188
 import 'package:opennutritracker/fork/scan/scanner_error.dart'; // [fork] S520
 import 'package:opennutritracker/fork/custom_food/serving_mode.dart'; // [fork] S560
+import 'package:opennutritracker/fork/edit_meal/energy_check.dart'; // [fork] S614
+import 'package:opennutritracker/fork/units/salt.dart'; // [fork] S615
 
 class EditMealScreen extends StatefulWidget {
   const EditMealScreen({super.key});
@@ -102,6 +106,9 @@ class _EditMealScreenState extends State<EditMealScreen> {
   final _saturatedFatTextController = TextEditingController();
   final _sugarsTextController = TextEditingController();
   final _sodiumTextController = TextEditingController();
+  // [fork] S615 salt-metric: the salt text as loaded
+  String _forkSaltSeed = '';
+  // [/fork]
   final _calciumTextController = TextEditingController();
   final _ironTextController = TextEditingController();
   final _potassiumTextController = TextEditingController();
@@ -203,8 +210,14 @@ class _EditMealScreenState extends State<EditMealScreen> {
         _mealEntity.nutriments.saturatedFat100.toStringOrEmpty();
     _sugarsTextController.text =
         _mealEntity.nutriments.sugars100.toStringOrEmpty();
-    _sodiumTextController.text =
-        _mealEntity.nutriments.sodium100.toStringOrEmpty();
+    // [fork] S615 salt-metric: metric shows salt in g, as EU labels print it
+    // _sodiumTextController.text =
+    //     _mealEntity.nutriments.sodium100.toStringOrEmpty();
+    _sodiumTextController.text = _usesImperialUnits
+        ? _mealEntity.nutriments.sodium100.toStringOrEmpty()
+        : saltFieldText(_mealEntity.nutriments.sodium100);
+    _forkSaltSeed = _sodiumTextController.text;
+    // [/fork]
     _calciumTextController.text =
         _mealEntity.nutriments.calcium100.toStringOrEmpty();
     _ironTextController.text =
@@ -522,6 +535,11 @@ class _EditMealScreenState extends State<EditMealScreen> {
       ]) {
         put(controller, per100[key]?.toStringOrEmpty());
       }
+      // [fork] S615 salt-metric: the label's sodium, in mg, as salt
+      if (per100['sodium'] case final sodium? when !_usesImperialUnits) {
+        _sodiumTextController.text = saltFieldText(sodium);
+      }
+      // [/fork]
       if (per100.isNotEmpty) {
         // Per 100, not totals for the meal size.
         _isTotal = false;
@@ -679,7 +697,12 @@ class _EditMealScreenState extends State<EditMealScreen> {
             ],
             FactsRow(label: S.of(context).mealProteinLabel, unit: 'g', controller: _proteinTextController),
             if (!isSimple)
-              FactsRow(label: S.of(context).sodiumLabel, unit: 'mg', controller: _sodiumTextController),
+              // [fork] S615 salt-metric: salt in g on metric
+              // FactsRow(label: S.of(context).sodiumLabel, unit: 'mg', controller: _sodiumTextController),
+              _usesImperialUnits
+                  ? FactsRow(label: S.of(context).sodiumLabel, unit: 'mg', controller: _sodiumTextController)
+                  : FactsRow(label: 'Salt', unit: 'g', controller: _sodiumTextController),
+              // [/fork]
           ],
           more: [
             if (!isSimple) ...[
@@ -1059,11 +1082,21 @@ class _EditMealScreenState extends State<EditMealScreen> {
             enteredCarbs != null &&
             enteredFat != null &&
             enteredProtein != null) {
-          final expectedKcal =
-              4 * enteredCarbs + 4 * enteredProtein + 9 * enteredFat;
-          final delta = (enteredKcal - expectedKcal).abs();
-          final ceiling = math.max(enteredKcal.abs(), expectedKcal.abs());
-          if (ceiling > 0 && delta > 0.05 * ceiling) {
+          // [fork] S614 energy-fibre: an EU label, carbohydrate without
+          // fibre and fibre at 2 kcal/g, adds up too
+          // final expectedKcal =
+          //     4 * enteredCarbs + 4 * enteredProtein + 9 * enteredFat;
+          // final delta = (enteredKcal - expectedKcal).abs();
+          // final ceiling = math.max(enteredKcal.abs(), expectedKcal.abs());
+          // if (ceiling > 0 && delta > 0.05 * ceiling) {
+          if (!energyAddsUp(
+            kcal: enteredKcal,
+            carbs: enteredCarbs,
+            protein: enteredProtein,
+            fat: enteredFat,
+            fiber: double.tryParse(_fiberTextController.text),
+          )) {
+            // [/fork]
             final shouldSaveAnyway = await _showAtwaterWarningDialog();
             if (!mounted) return;
             if (shouldSaveAnyway != true) {
@@ -1101,7 +1134,15 @@ class _EditMealScreenState extends State<EditMealScreen> {
         String fiberText = _fiberTextController.text;
         String saturatedFatText = _saturatedFatTextController.text;
         String sugarsText = _sugarsTextController.text;
-        String sodiumText = _sodiumTextController.text;
+        // [fork] S615 salt-metric: salt back to sodium in mg; an untouched
+        // field keeps the stored sodium, not its 3-decimal rounding
+        // String sodiumText = _sodiumTextController.text;
+        String sodiumText = _usesImperialUnits
+            ? _sodiumTextController.text
+            : _sodiumTextController.text == _forkSaltSeed
+            ? _mealEntity.nutriments.sodium100.toStringOrEmpty()
+            : sodiumTextFromSalt(_sodiumTextController.text);
+        // [/fork]
         String calciumText = _calciumTextController.text;
         String ironText = _ironTextController.text;
         String potassiumText = _potassiumTextController.text;
@@ -1343,11 +1384,43 @@ class _EditMealScreenState extends State<EditMealScreen> {
                 S.of(dialogContext).inconsistentNutritionWarningSaveAnyway,
               ),
             ),
+            // [fork] S614 energy-fibre: put the energy the macros give in
+            // the field; the user saves again from the form
+            if (_forkMacroKcal() case final kcal?)
+              TextButton(
+                key: const Key('fork-use-macro-kcal'),
+                onPressed: () {
+                  _kcalTextController.text = kcal.text;
+                  Navigator.of(dialogContext).pop(false);
+                },
+                child: Text('Use ${kcal.text} ${kcal.unit}'),
+              ),
+            // [/fork]
           ],
         );
       },
     );
   }
+
+  // [fork] S614 energy-fibre: the macros' energy as the field shows it
+  ({String text, String unit})? _forkMacroKcal() {
+    final carbs = double.tryParse(_carbsTextController.text);
+    final protein = double.tryParse(_proteinTextController.text);
+    final fat = double.tryParse(_fatTextController.text);
+    if (carbs == null || protein == null || fat == null) return null;
+    final kcal = kcalFromMacros(
+      carbs: carbs,
+      protein: protein,
+      fat: fat,
+      fiber: double.tryParse(_fiberTextController.text),
+    );
+    final usesKj =
+        Provider.of<EnergyUnitProvider>(context, listen: false).usesKilojoules;
+    return usesKj
+        ? (text: UnitCalc.kcalToKj(kcal.toDouble()).round().toString(), unit: 'kJ')
+        : (text: '$kcal', unit: 'kcal');
+  }
+  // [/fork]
 
   String? _switchButtonUnit(String? unit) {
     if (!_units.contains(unit)) {

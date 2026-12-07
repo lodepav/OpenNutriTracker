@@ -6,6 +6,7 @@ import 'package:opennutritracker/core/utils/energy_display.dart';
 import 'package:opennutritracker/features/add_meal/domain/entity/meal_entity.dart';
 import 'package:opennutritracker/features/meal_detail/presentation/widgets/meal_detail_nutriments_table.dart'
     show missingNutrientPlaceholder;
+import 'package:opennutritracker/fork/units/salt.dart';
 import 'package:opennutritracker/generated/l10n.dart';
 
 /// A nutrient's amount as the table shows it: whole above 10, one decimal
@@ -231,7 +232,21 @@ class FoodNutrientsTable extends StatelessWidget {
                     ),
                     row(s.transFatLabel, n.transFat100, 'g', sub: true),
                     row(s.cholesterolLabel, n.cholesterol100, 'mg'),
-                    row(s.sodiumLabel, n.sodium100, 'mg'),
+                    // Metric shows salt in g, as EU labels print it (D81).
+                    if (usesImperialUnits)
+                      row(s.sodiumLabel, n.sodium100, 'mg')
+                    else
+                      row(
+                        'Salt',
+                        n.sodium100,
+                        'g',
+                        energy: switch (n.sodium100) {
+                          final mg? => saltAmountText(
+                            saltGFromSodiumMg(_adjusted(mg)),
+                          ),
+                          null => null,
+                        },
+                      ),
                     row(s.potassiumLabel, n.potassium100, 'mg'),
                     row(s.magnesiumLabel, n.magnesium100, 'mg'),
                     row(s.calciumLabel, n.calcium100, 'mg'),
