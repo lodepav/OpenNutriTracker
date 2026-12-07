@@ -30,7 +30,8 @@ const _nutrientLabels = {
 
 /// After a custom food with a barcode is saved (seam S33): offers to add it
 /// to Open Food Facts as the user. Asks Open Food Facts what it has first,
-/// then shows only what it lacks, editable, with the label photo when the
+/// then shows only what it lacks or has differently (D81), editable, each
+/// value it would replace beside it, with the label photo when the
 /// form was filled from one (S29), and sends nothing until the user does.
 /// Returns once the user decided; the upload carries on and reports through
 /// the app's snackbar, with a retry.
@@ -76,7 +77,12 @@ Future<void> offerOffUpload(
   final review = await showDialog<_Review>(
     context: context,
     builder: (_) =>
-        _ReviewDialog(upload: missing, account: account, labelPhoto: photo),
+        _ReviewDialog(
+          upload: missing,
+          there: there,
+          account: account,
+          labelPhoto: photo,
+        ),
   );
   if (review == null || !context.mounted) return;
   final language = Localizations.localeOf(context).languageCode;
@@ -163,11 +169,15 @@ Future<void> _send(
 
 class _ReviewDialog extends StatefulWidget {
   final OffUpload upload;
+
+  /// What Open Food Facts has, for what each value replaces.
+  final OffProduct there;
   final OffAccount account;
   final Uint8List? labelPhoto;
 
   const _ReviewDialog({
     required this.upload,
+    required this.there,
     required this.account,
     this.labelPhoto,
   });
@@ -237,6 +247,7 @@ class _ReviewDialogState extends State<_ReviewDialog> {
       TextEditingController controller,
       String label, {
       String? unit,
+      String? replaces,
       Key? key,
     }) => TextField(
       key: key,
@@ -248,6 +259,10 @@ class _ReviewDialogState extends State<_ReviewDialog> {
         labelText: label,
         suffixText: unit,
         isDense: true,
+        helperText: replaces == null
+            ? null
+            : 'Replaces $replaces on Open Food Facts',
+        helperMaxLines: 3,
         errorText: unit != null && (_valueOf(controller)?.isNaN ?? false)
             ? 'Enter a number, or clear it'
             : null,
@@ -265,12 +280,19 @@ class _ReviewDialogState extends State<_ReviewDialog> {
             Text(
               'As ${widget.account.userId}, to ${widget.account.host}, for '
               'barcode ${upload.barcode}. This is what Open Food Facts does '
-              'not have yet; check it against the package and correct it. '
+              'not have yet or has differently; check it against the package '
+              'and correct it. '
               'Clear a value to leave it out.',
             ),
             if (upload.name != null)
-              field(_name, 'Name', key: const Key('fork-off-name')),
-            if (upload.brand != null) field(_brand, 'Brand'),
+              field(
+                _name,
+                'Name',
+                replaces: widget.there.name,
+                key: const Key('fork-off-name'),
+              ),
+            if (upload.brand != null)
+              field(_brand, 'Brand', replaces: widget.there.brand),
             if (_values.isNotEmpty) ...[
               const SizedBox(height: 12),
               Semantics(
@@ -284,6 +306,11 @@ class _ReviewDialogState extends State<_ReviewDialog> {
                 controller,
                 _nutrientLabels[nutrient] ?? nutrient,
                 unit: upload.nutrients[nutrient]!.$2,
+                replaces: switch (widget.there.nutrients[nutrient]) {
+                  final theirs? =>
+                    '${formatOffValue(theirs)} ${upload.nutrients[nutrient]!.$2}',
+                  null => null,
+                },
                 key: Key('fork-off-$nutrient'),
               ),
             if (widget.labelPhoto case final photo?) ...[

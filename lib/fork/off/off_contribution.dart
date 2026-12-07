@@ -93,21 +93,21 @@ class OffUpload {
   factory OffUpload.fromMeal(MealEntity meal) {
     final n = meal.nutriments;
     final sodium = n.sodium100;
-    final values = <String, (double?, String)>{
-      'energy-kcal': (n.energyKcal100, 'kcal'),
-      'fat': (n.fat100, 'g'),
-      'saturated-fat': (n.saturatedFat100, 'g'),
-      'carbohydrates': (n.carbohydrates100, 'g'),
-      'sugars': (n.sugars100, 'g'),
-      'fiber': (n.fiber100, 'g'),
-      'proteins': (n.proteins100, 'g'),
-      'salt': (sodium == null ? null : sodium * 2.5 / 1000, 'g'),
-      'calcium': (n.calcium100, 'mg'),
-      'iron': (n.iron100, 'mg'),
-      'potassium': (n.potassium100, 'mg'),
-      'magnesium': (n.magnesium100, 'mg'),
-      'vitamin-d': (n.vitaminD100, 'µg'),
-      'vitamin-b12': (n.vitaminB12100, 'µg'),
+    final values = <String, double?>{
+      'energy-kcal': n.energyKcal100,
+      'fat': n.fat100,
+      'saturated-fat': n.saturatedFat100,
+      'carbohydrates': n.carbohydrates100,
+      'sugars': n.sugars100,
+      'fiber': n.fiber100,
+      'proteins': n.proteins100,
+      'salt': sodium == null ? null : sodium * 2.5 / 1000,
+      'calcium': n.calcium100,
+      'iron': n.iron100,
+      'potassium': n.potassium100,
+      'magnesium': n.magnesium100,
+      'vitamin-d': n.vitaminD100,
+      'vitamin-b12': n.vitaminB12100,
     };
     String? text(String? value) =>
         value == null || value.trim().isEmpty ? null : value.trim();
@@ -116,8 +116,8 @@ class OffUpload {
       name: text(meal.name),
       brand: text(meal.brands),
       nutrients: {
-        for (final MapEntry(:key, value: (value, unit)) in values.entries)
-          if (value != null) key: (value, unit),
+        for (final MapEntry(:key, :value) in values.entries)
+          if (value != null) key: (value, offNutrientUnits[key]!),
       },
     );
   }
@@ -135,14 +135,20 @@ class OffUpload {
     nutrients: nutrients ?? this.nutrients,
   );
 
-  /// Only what Open Food Facts lacks: the name and the brand each when it
-  /// has none, the nutrients only when it has no nutrient at all, so
-  /// nothing someone else entered is overwritten.
+  /// What Open Food Facts lacks or has differently (D81): the name and the
+  /// brand each when it has none or another, each nutrient when it has none
+  /// or a value [offValueDiffers] from. The user sees what each replaces
+  /// before anything is sent.
   OffUpload without(OffProduct there) => OffUpload(
     barcode: barcode,
-    name: there.hasName ? null : name,
-    brand: there.hasBrand ? null : brand,
-    nutrients: there.hasNutrients ? const {} : nutrients,
+    name: offTextDiffers(name, there.name) ? name : null,
+    brand: _brandDiffers(brand, there.brand) ? brand : null,
+    nutrients: {
+      for (final MapEntry(key: nutrient, value: (value, unit))
+          in nutrients.entries)
+        if (_valueDiffers(nutrient, value, there.nutrients[nutrient]))
+          nutrient: (value, unit),
+    },
   );
 
   /// The fields of OFF's product write form.
@@ -166,17 +172,60 @@ String formatOffValue(double value) {
       : rounded.toString();
 }
 
-/// What Open Food Facts already holds for a barcode.
+/// Each nutrient's unit, as the app keeps it and as it goes up.
+const offNutrientUnits = {
+  'energy-kcal': 'kcal',
+  'fat': 'g',
+  'saturated-fat': 'g',
+  'carbohydrates': 'g',
+  'sugars': 'g',
+  'fiber': 'g',
+  'proteins': 'g',
+  'salt': 'g',
+  'calcium': 'mg',
+  'iron': 'mg',
+  'potassium': 'mg',
+  'magnesium': 'mg',
+  'vitamin-d': 'µg',
+  'vitamin-b12': 'µg',
+};
+
+/// Whether [mine] would change what Open Food Facts has for [nutrient]:
+/// compared as sent, to 2 decimals, and energy to the whole kcal a label
+/// prints, so 3.3 against 3.30000001 or a kcal folded from kJ is no change.
+bool offValueDiffers(String nutrient, double mine, double theirs) =>
+    nutrient == 'energy-kcal'
+    ? mine.round() != theirs.round()
+    : formatOffValue(mine) != formatOffValue(theirs);
+
+String _plain(String text) =>
+    text.trim().replaceAll(RegExp(r'\s+'), ' ').toLowerCase();
+
+/// Whether [mine] is a text to send in place of [theirs]: OFF has none, or
+/// another one once case and spacing are set aside.
+bool offTextDiffers(String? mine, String? theirs) =>
+    mine != null && (theirs == null || _plain(mine) != _plain(theirs));
+
+bool _valueDiffers(String nutrient, double mine, double? theirs) =>
+    theirs == null || offValueDiffers(nutrient, mine, theirs);
+
+/// OFF lists several brands with commas; one of them is no change.
+bool _brandDiffers(String? mine, String? theirs) =>
+    offTextDiffers(mine, theirs) &&
+    !(theirs ?? '').split(',').any((brand) => !offTextDiffers(mine, brand));
+
+/// What Open Food Facts already holds for a barcode: its name and brand,
+/// and its values per 100 g in the app's units ([offNutrientUnits]).
 class OffProduct {
-  final bool hasName;
-  final bool hasBrand;
-  final bool hasNutrients;
+  final String? name;
+  final String? brand;
+  final Map<String, double> nutrients;
   final bool hasNutritionPhoto;
 
   const OffProduct({
-    this.hasName = false,
-    this.hasBrand = false,
-    this.hasNutrients = false,
+    this.name,
+    this.brand,
+    this.nutrients = const {},
     this.hasNutritionPhoto = false,
   });
 }
@@ -223,15 +272,27 @@ class OffContributionClient {
     final body = _decode(response);
     final product = body is Map<String, dynamic> ? body['product'] : null;
     if (product is! Map<String, dynamic>) return const OffProduct();
-    bool present(Object? value) => value is String && value.trim().isNotEmpty;
+    String? text(Object? value) =>
+        value is String && value.trim().isNotEmpty ? value.trim() : null;
     final nutriments = product['nutriments'];
+    // OFF keeps mg and µg nutrients per 100 g in grams.
+    const fromGrams = {'mg': 1000, 'µg': 1000000};
+    final values = <String, double>{};
+    if (nutriments is Map) {
+      for (final MapEntry(key: nutrient, value: unit)
+          in offNutrientUnits.entries) {
+        final raw = nutriments['${nutrient}_100g'];
+        final value = raw is num ? raw.toDouble() : double.tryParse('$raw');
+        if (value != null && value.isFinite) {
+          values[nutrient] = value * (fromGrams[unit] ?? 1);
+        }
+      }
+    }
     return OffProduct(
-      hasName: present(product['product_name']),
-      hasBrand: present(product['brands']),
-      hasNutrients:
-          nutriments is Map &&
-          nutriments.keys.any((key) => '$key'.endsWith('_100g')),
-      hasNutritionPhoto: present(product['image_nutrition_url']),
+      name: text(product['product_name']),
+      brand: text(product['brands']),
+      nutrients: values,
+      hasNutritionPhoto: text(product['image_nutrition_url']) != null,
     );
   }
 

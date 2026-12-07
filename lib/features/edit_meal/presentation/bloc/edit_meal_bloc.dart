@@ -12,6 +12,7 @@ import 'package:opennutritracker/core/utils/id_generator.dart';
 import 'package:opennutritracker/core/utils/tracked_day_lock.dart';
 import 'package:opennutritracker/features/add_meal/domain/entity/meal_entity.dart';
 import 'package:opennutritracker/features/add_meal/domain/entity/meal_nutriments_entity.dart';
+import 'package:opennutritracker/fork/edit_meal/kept_edit.dart'; // [fork] S613
 
 part 'edit_meal_state.dart';
 
@@ -192,7 +193,11 @@ class EditMealBloc extends Bloc<EditMealEvent, EditMealState> {
       servingUnit: unitText,
       servingSize: oldMealEntity.servingSize,
       nutriments: newMealNutriments,
-      source: oldMealEntity.source,
+      // [fork] S613 off-edit-sticks: an edited OFF product with a barcode
+      // is saved as the user's own food, so the next scan finds the edit
+      // source: oldMealEntity.source,
+      source: sourceAfterEdit(oldMealEntity, barcodeOverride),
+      // [/fork]
       // #64 follow-up: a freshly-picked local photo wins over what was
       // on the old entity; a clear flag means the user removed the
       // photo and the slug should be wiped from the saved meal.

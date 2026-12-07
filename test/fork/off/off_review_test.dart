@@ -165,7 +165,12 @@ void main() {
     final full = {
       'product_name': 'Rye crispbread',
       'brands': 'Finn Crisp',
-      'nutriments': {'fat_100g': 2.5},
+      'nutriments': {
+        'energy-kcal_100g': 350,
+        'carbohydrates_100g': 58,
+        'fat_100g': 2.5,
+        'proteins_100g': 11,
+      },
     };
     await offer(tester, client(full), photo: _photo);
     expect(find.byKey(const Key('fork-off-photo')), findsOneWidget);
@@ -190,7 +195,12 @@ void main() {
       client({
         'product_name': 'Rye crispbread',
         'brands': 'Finn Crisp',
-        'nutriments': {'fat_100g': 2.5},
+        'nutriments': {
+          'energy-kcal_100g': 350,
+          'carbohydrates_100g': 58,
+          'fat_100g': 2.5,
+          'proteins_100g': 11,
+        },
         'image_nutrition_url': 'https://images/x.jpg',
       }),
       photo: _photo,
@@ -200,5 +210,33 @@ void main() {
       find.text('Open Food Facts already has this product'),
       findsOneWidget,
     );
+  });
+
+  testWidgets('a value OFF has differently is offered with what it replaces', (
+    tester,
+  ) async {
+    await offer(
+      tester,
+      client({
+        'product_name': 'Rye crispbread',
+        'brands': 'Finn Crisp',
+        'nutriments': {
+          'energy-kcal_100g': 350,
+          'carbohydrates_100g': 58,
+          'fat_100g': 3,
+          'proteins_100g': 11,
+        },
+      }),
+    );
+
+    expect(find.byKey(const Key('fork-off-fat')), findsOneWidget);
+    expect(find.byKey(const Key('fork-off-proteins')), findsNothing);
+    expect(find.text('Replaces 3 g on Open Food Facts'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('fork-off-send')));
+    await tester.pumpAndSettle();
+
+    final post = sent.last as http.Request;
+    expect(post.bodyFields['nutriment_fat'], '2.5');
+    expect(post.bodyFields.containsKey('nutriment_proteins'), isFalse);
   });
 }

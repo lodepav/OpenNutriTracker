@@ -48,21 +48,53 @@ void main() {
     expect(fields.containsKey('nutriment_sugars'), isFalse);
   });
 
-  test('only what Open Food Facts lacks is sent', () {
+  test('what Open Food Facts lacks or has differently is sent', () {
     final upload = OffUpload.fromMeal(_crispbread());
+    const same = {
+      'energy-kcal': 350.0,
+      'fat': 2.5,
+      'carbohydrates': 58.0,
+      'proteins': 11.0,
+      'fiber': 19.0,
+      'salt': 1.2,
+    };
 
     final nameOnly = upload.without(
-      const OffProduct(hasBrand: true, hasNutrients: true),
+      const OffProduct(brand: 'Finn Crisp', nutrients: same),
     );
     expect(nameOnly.fields.keys, ['code', 'product_name']);
     expect(
       upload
           .without(
-            const OffProduct(hasName: true, hasBrand: true, hasNutrients: true),
+            const OffProduct(
+              name: 'rye  Crispbread',
+              brand: 'Fazer, finn crisp',
+              nutrients: same,
+            ),
           )
           .isEmpty,
       isTrue,
     );
+
+    final corrected = upload.without(
+      OffProduct(
+        name: 'Rye crispbread',
+        brand: 'Finn Crisp',
+        nutrients: {...same}
+          ..['fat'] = 3.0
+          ..['proteins'] = 11.000001,
+      ),
+    );
+    expect(corrected.nutrients.keys, ['fat']);
+    expect(corrected.name, isNull);
+  });
+
+  test('a value differs only past what is sent: 2 decimals, whole kcal', () {
+    expect(offValueDiffers('fat', 3.3, 3.30000001), isFalse);
+    expect(offValueDiffers('fat', 3.3, 3.31), isTrue);
+    expect(offValueDiffers('salt', 0.01, 0.0127), isFalse);
+    expect(offValueDiffers('energy-kcal', 336, 336.3), isFalse);
+    expect(offValueDiffers('energy-kcal', 336, 338), isTrue);
   });
 
   test('the client reads what is there and writes as the user', () async {
@@ -76,7 +108,15 @@ void main() {
               'product': {
                 'product_name': 'Rye crispbread',
                 'brands': '',
-                'nutriments': {'fat_100g': 2.5},
+                'nutriments': {
+                  'fat_100g': 2.5,
+                  'energy-kcal_100g': 350,
+                  'carbohydrates_100g': '58',
+                  'proteins_100g': 11,
+                  'fiber_100g': 19,
+                  'salt_100g': 1.2,
+                  'iron_100g': 0.0021,
+                },
               },
             }),
             200,
@@ -88,9 +128,11 @@ void main() {
     );
 
     final there = await client.product(_account, '6410500090014');
-    expect(there.hasName, isTrue);
-    expect(there.hasBrand, isFalse);
-    expect(there.hasNutrients, isTrue);
+    expect(there.name, 'Rye crispbread');
+    expect(there.brand, isNull);
+    expect(there.nutrients['carbohydrates'], 58);
+    // OFF keeps minerals per 100 g in grams; the app's iron is in mg.
+    expect(there.nutrients['iron'], closeTo(2.1, 1e-9));
 
     await client.upload(
       _account,
@@ -125,7 +167,7 @@ void main() {
       useTestServer: false,
     );
 
-    expect((await client.product(real, '1')).hasNutrients, isFalse);
+    expect((await client.product(real, '1')).nutrients, isEmpty);
     await expectLater(
       client.upload(real, OffUpload.fromMeal(_crispbread())),
       throwsA(
