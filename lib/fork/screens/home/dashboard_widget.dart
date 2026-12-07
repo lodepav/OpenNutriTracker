@@ -23,7 +23,7 @@ import 'package:opennutritracker/fork/display/motion.dart';
 import 'package:opennutritracker/fork/screens/home/home_loads.dart';
 import 'package:opennutritracker/fork/display/week_bars.dart';
 import 'package:opennutritracker/fork/display/macro_foods.dart';
-import 'package:opennutritracker/fork/goal/carbs_after_overages.dart';
+import 'package:opennutritracker/fork/goal/day_targets.dart';
 import 'package:opennutritracker/fork/adaptive/activity_credit.dart';
 import 'package:opennutritracker/fork/adaptive/adaptive_service.dart'
     show forkOverageFatShare;
@@ -129,13 +129,17 @@ class _DashboardWidgetState extends State<DashboardWidget> {
     super.dispose();
   }
 
-  // protein and fat eaten past their targets come out of carbs, and on a
-  // bulk of fat (D71, D72)
-  ({double carbs, double fat}) get _goals => macroGoalsAfterOverages(
-    carbsGoal: widget.totalCarbsGoal,
-    fatGoal: widget.totalFatsGoal,
+  // today's targets as every page shows them: protein and fat eaten past
+  // their targets come out of carbs, and on a bulk of fat (D71, D72, D83)
+  DayTargets get _goals => dayTargets(
+    planned: (
+      kcal: widget.totalKcalDaily,
+      carbs: widget.totalCarbsGoal,
+      fat: widget.totalFatsGoal,
+      protein: widget.totalProteinsGoal,
+    ),
+    isToday: true,
     protein: widget.totalProteinsIntake,
-    proteinGoal: widget.totalProteinsGoal,
     fat: widget.totalFatsIntake,
     fatShare: _overageFatShare,
   );
