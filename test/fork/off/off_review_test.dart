@@ -75,6 +75,7 @@ void main() {
     OffContributionClient offClient, {
     Uint8List? photo,
     bool withNutrients = true,
+    MealEntity? previous,
   }) async {
     await tester.pumpWidget(
       MaterialApp(
@@ -86,6 +87,7 @@ void main() {
                 _crispbread(),
                 labelPhoto: photo,
                 withNutrients: withNutrients,
+                previous: previous,
                 store: store,
                 client: offClient,
               ),
@@ -238,5 +240,28 @@ void main() {
     final post = sent.last as http.Request;
     expect(post.bodyFields['nutriment_fat'], '2.5');
     expect(post.bodyFields.containsKey('nutriment_proteins'), isFalse);
+  });
+
+  testWidgets('a value an edit left alone is not offered as a correction', (
+    tester,
+  ) async {
+    await offer(
+      tester,
+      client({
+        'product_name': 'Rye crispbread',
+        'brands': 'Finn Crisp',
+        'nutriments': {
+          'energy-kcal_100g': 350,
+          'carbohydrates_100g': 58,
+          'fat_100g': 3,
+          'proteins_100g': 11,
+        },
+      }),
+      // The cached product before the edit had the same 2.5 g fat.
+      previous: _crispbread(),
+    );
+
+    expect(find.byKey(const Key('fork-off-fat')), findsNothing);
+    expect(find.text('Open Food Facts already has this product'), findsOneWidget);
   });
 }

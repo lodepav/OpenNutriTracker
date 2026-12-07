@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import 'package:opennutritracker/core/utils/app_const.dart';
 import 'package:opennutritracker/core/utils/secure_app_storage_provider.dart';
 import 'package:opennutritracker/features/add_meal/domain/entity/meal_entity.dart';
+import 'package:opennutritracker/fork/units/salt.dart';
 
 /// The user's own Open Food Facts account (backlog: OFF contributions).
 /// Kept in the platform keychain only: the password is a secret, and none
@@ -101,7 +102,7 @@ class OffUpload {
       'sugars': n.sugars100,
       'fiber': n.fiber100,
       'proteins': n.proteins100,
-      'salt': sodium == null ? null : sodium * 2.5 / 1000,
+      'salt': sodium == null ? null : saltGFromSodiumMg(sodium),
       'calcium': n.calcium100,
       'iron': n.iron100,
       'potassium': n.potassium100,
@@ -136,17 +137,22 @@ class OffUpload {
   );
 
   /// What Open Food Facts lacks or has differently (D81): the name and the
-  /// brand each when it has none or another, each nutrient when it has none
-  /// or a value [offValueDiffers] from. The user sees what each replaces
-  /// before anything is sent.
-  OffUpload without(OffProduct there) => OffUpload(
+  /// brand each only when it has none, as the app's name is OFF's localized
+  /// one; each nutrient when it has none or a value [offValueDiffers] from.
+  /// With [before], the food before an edit, a value OFF has is offered only
+  /// when the edit changed it, so a stale cached value is no correction.
+  /// The user sees what each replaces before anything is sent.
+  OffUpload without(OffProduct there, {OffUpload? before}) => OffUpload(
     barcode: barcode,
-    name: offTextDiffers(name, there.name) ? name : null,
-    brand: _brandDiffers(brand, there.brand) ? brand : null,
+    name: there.name == null ? name : null,
+    brand: there.brand == null ? brand : null,
     nutrients: {
       for (final MapEntry(key: nutrient, value: (value, unit))
           in nutrients.entries)
-        if (_valueDiffers(nutrient, value, there.nutrients[nutrient]))
+        if (_valueDiffers(nutrient, value, there.nutrients[nutrient]) &&
+            (there.nutrients[nutrient] == null ||
+                before == null ||
+                _valueDiffers(nutrient, value, before.nutrients[nutrient]?.$1)))
           nutrient: (value, unit),
     },
   );
@@ -198,21 +204,8 @@ bool offValueDiffers(String nutrient, double mine, double theirs) =>
     ? mine.round() != theirs.round()
     : formatOffValue(mine) != formatOffValue(theirs);
 
-String _plain(String text) =>
-    text.trim().replaceAll(RegExp(r'\s+'), ' ').toLowerCase();
-
-/// Whether [mine] is a text to send in place of [theirs]: OFF has none, or
-/// another one once case and spacing are set aside.
-bool offTextDiffers(String? mine, String? theirs) =>
-    mine != null && (theirs == null || _plain(mine) != _plain(theirs));
-
 bool _valueDiffers(String nutrient, double mine, double? theirs) =>
     theirs == null || offValueDiffers(nutrient, mine, theirs);
-
-/// OFF lists several brands with commas; one of them is no change.
-bool _brandDiffers(String? mine, String? theirs) =>
-    offTextDiffers(mine, theirs) &&
-    !(theirs ?? '').split(',').any((brand) => !offTextDiffers(mine, brand));
 
 /// What Open Food Facts already holds for a barcode: its name and brand,
 /// and its values per 100 g in the app's units ([offNutrientUnits]).

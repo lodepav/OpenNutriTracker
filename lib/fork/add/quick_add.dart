@@ -1,12 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:opennutritracker/core/styles/app_palette.dart';
 import 'package:opennutritracker/core/styles/dimens.dart';
+import 'package:opennutritracker/core/domain/usecase/get_config_usecase.dart';
 import 'package:opennutritracker/core/utils/custom_text_input_formatter.dart';
+import 'package:opennutritracker/core/utils/extensions.dart';
+import 'package:opennutritracker/core/utils/locator.dart';
+import 'package:opennutritracker/features/add_meal/domain/entity/meal_nutriments_entity.dart';
 import 'package:opennutritracker/fork/add/logged_bar.dart';
 import 'package:opennutritracker/fork/basket/basket_ui.dart'
     show refreshAfterLogging;
 import 'package:opennutritracker/fork/display/display_prefs.dart';
+import 'package:opennutritracker/fork/edit_meal/nutrition_facts.dart'
+    show FactsRow;
 import 'package:opennutritracker/fork/units/energy_text.dart';
+import 'package:opennutritracker/fork/units/salt.dart';
+import 'package:opennutritracker/generated/l10n.dart';
 
 /// Seam S133: Quick add after the canvas's "Quick add · A". The energy as
 /// one big number, or left empty for the macros to add it up; the three
@@ -216,6 +224,159 @@ class QuickAddMacroFields extends StatelessWidget {
           ),
         ],
       ],
+    );
+  }
+}
+
+/// The nutrients behind Quick add's "More nutrients" (D82), in the edit
+/// form's order and units.
+enum QuickAddNutrient {
+  saturatedFat,
+  sugars,
+  fiber,
+  sodium,
+  calcium,
+  iron,
+  potassium,
+  magnesium,
+  vitaminD,
+  vitaminB12,
+}
+
+/// The entry's nutriments, per 100 g as it is logged at 100 g: the typed
+/// values as they are, except salt (metric) back to sodium in mg. An empty
+/// or unreadable extra stays unknown.
+MealNutrimentsEntity quickAddNutriments({
+  required double kcal,
+  required double? carbs,
+  required double? fat,
+  required double? protein,
+  Map<QuickAddNutrient, String> extras = const {},
+  required bool imperial,
+}) {
+  double? of(QuickAddNutrient n) => (extras[n] ?? '').toLenientDoubleOrNull();
+  final sodium = of(QuickAddNutrient.sodium);
+  return MealNutrimentsEntity(
+    energyKcal100: kcal,
+    carbohydrates100: carbs,
+    fat100: fat,
+    proteins100: protein,
+    sugars100: of(QuickAddNutrient.sugars),
+    saturatedFat100: of(QuickAddNutrient.saturatedFat),
+    fiber100: of(QuickAddNutrient.fiber),
+    sodium100: sodium == null || imperial ? sodium : sodiumMgFromSaltG(sodium),
+    calcium100: of(QuickAddNutrient.calcium),
+    iron100: of(QuickAddNutrient.iron),
+    potassium100: of(QuickAddNutrient.potassium),
+    magnesium100: of(QuickAddNutrient.magnesium),
+    vitaminD100: of(QuickAddNutrient.vitaminD),
+    vitaminB12100: of(QuickAddNutrient.vitaminB12),
+  );
+}
+
+/// Whether "More nutrients" is open, its fields, and whether sodium is
+/// asked in mg (imperial food units, as the edit form decides it).
+class QuickAddMore extends ChangeNotifier {
+  final fields = {
+    for (final n in QuickAddNutrient.values) n: TextEditingController(),
+  };
+  bool open = false;
+  bool imperial = false;
+  bool _loading = false;
+
+  /// What to log: nothing while closed, as hidden values would be a
+  /// surprise in the day's totals.
+  Map<QuickAddNutrient, String> get typed => open
+      ? {for (final e in fields.entries) e.key: e.value.text}
+      : const {};
+
+  Future<void> toggle() async {
+    if (_loading) return;
+    if (!open) {
+      _loading = true;
+      try {
+        imperial = (await locator<GetConfigUsecase>().getConfig())
+            .usesImperialFoodUnits;
+      } finally {
+        _loading = false;
+      }
+    }
+    open = !open;
+    notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    for (final c in fields.values) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+}
+
+/// The "More nutrients" button and, when open, a row per nutrient with its
+/// unit, as the edit form lays them out.
+class QuickAddMoreFields extends StatelessWidget {
+  final QuickAddMore more;
+
+  const QuickAddMoreFields({super.key, required this.more});
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    return ListenableBuilder(
+      listenable: more,
+      builder: (context, _) {
+        (String, String) labelled(QuickAddNutrient n) => switch (n) {
+          QuickAddNutrient.saturatedFat => (s.saturatedFatLabel, 'g'),
+          QuickAddNutrient.sugars => (s.sugarLabel, 'g'),
+          QuickAddNutrient.fiber => (s.fiberLabel, 'g'),
+          QuickAddNutrient.sodium =>
+            more.imperial ? (s.sodiumLabel, 'mg') : ('Salt', 'g'),
+          QuickAddNutrient.calcium => (s.calciumLabel, 'mg'),
+          QuickAddNutrient.iron => (s.ironLabel, 'mg'),
+          QuickAddNutrient.potassium => (s.potassiumLabel, 'mg'),
+          QuickAddNutrient.magnesium => (s.magnesiumLabel, 'mg'),
+          QuickAddNutrient.vitaminD => (s.vitaminDLabel, 'µg'),
+          QuickAddNutrient.vitaminB12 => (s.vitaminB12Label, 'µg'),
+        };
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            // One node, so TalkBack reads the label with its state.
+            MergeSemantics(
+              child: Semantics(
+                identifier: 'quick-add-more',
+                expanded: more.open,
+                child: TextButton.icon(
+                  style: TextButton.styleFrom(
+                    minimumSize: const Size.fromHeight(48),
+                  ),
+                  onPressed: more.toggle,
+                  icon: Icon(
+                    more.open ? Icons.expand_less : Icons.expand_more,
+                  ),
+                  label: const Text('More nutrients'),
+                ),
+              ),
+            ),
+            if (more.open)
+              for (final n in QuickAddNutrient.values)
+                Semantics(
+                  identifier: 'quick-add-${n.name}',
+                  child: FactsRow(
+                    label: labelled(n).$1,
+                    unit: labelled(n).$2,
+                    controller: more.fields[n]!,
+                    maxDecimals: n == QuickAddNutrient.sodium && !more.imperial
+                        ? 3
+                        : 2,
+                  ),
+                ),
+          ],
+        );
+      },
     );
   }
 }

@@ -72,7 +72,8 @@ void main() {
   test('an edited Open Food Facts product with a barcode becomes the '
       'user\'s own food', () {
     expect(sourceAfterEdit(_offProduct(), null), MealSourceEntity.custom);
-    expect(sourceAfterEdit(_offProduct(), ''), MealSourceEntity.custom);
+    // The user cleared the barcode: not saved under the removed code.
+    expect(sourceAfterEdit(_offProduct(), ''), MealSourceEntity.off);
     // No barcode, nothing a scan would find: it stays a product.
     expect(sourceAfterEdit(_offProduct(code: null), null), MealSourceEntity.off);
     expect(

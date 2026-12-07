@@ -13,7 +13,9 @@ import 'package:opennutritracker/core/utils/sheet_bottom_inset.dart';
 import 'package:opennutritracker/core/utils/tracked_day_lock.dart';
 import 'package:opennutritracker/features/add_meal/presentation/log_tray.dart';
 import 'package:opennutritracker/features/add_meal/domain/entity/meal_entity.dart';
-import 'package:opennutritracker/features/add_meal/domain/entity/meal_nutriments_entity.dart';
+// [fork] S616 quick-add-more: the nutriments come from quickAddNutriments
+// import 'package:opennutritracker/features/add_meal/domain/entity/meal_nutriments_entity.dart';
+// [/fork]
 import 'package:opennutritracker/features/diary/presentation/bloc/calendar_day_bloc.dart';
 import 'package:opennutritracker/features/diary/presentation/bloc/diary_bloc.dart';
 import 'package:opennutritracker/features/home/presentation/bloc/home_bloc.dart';
@@ -79,6 +81,10 @@ class _QuickAddBottomSheetState extends State<QuickAddBottomSheet> {
 
   bool _saving = false;
 
+  // [fork] S616 quick-add-more: the extra nutrients, closed by default
+  final _forkMore = QuickAddMore();
+  // [/fork]
+
   // [fork] S133 quick-add: the meal can change here, and the energy can
   // come from the macros
   late IntakeTypeEntity _type = widget.intakeType;
@@ -130,6 +136,7 @@ class _QuickAddBottomSheetState extends State<QuickAddBottomSheet> {
     _carbsController.dispose();
     _fatController.dispose();
     _proteinController.dispose();
+    _forkMore.dispose(); // [fork] S616 quick-add-more
     super.dispose();
   }
 
@@ -272,15 +279,25 @@ class _QuickAddBottomSheetState extends State<QuickAddBottomSheet> {
   }) {
     // Store per-100g, intake amount = 100g, so totals math returns the
     // exact values the user typed.
-    final nutriments = MealNutrimentsEntity(
-      energyKcal100: kcal,
-      carbohydrates100: carbs,
-      fat100: fat,
-      proteins100: protein,
-      sugars100: null,
-      saturatedFat100: null,
-      fiber100: null,
+    // [fork] S616 quick-add-more: with what "More nutrients" holds
+    // final nutriments = MealNutrimentsEntity(
+    //   energyKcal100: kcal,
+    //   carbohydrates100: carbs,
+    //   fat100: fat,
+    //   proteins100: protein,
+    //   sugars100: null,
+    //   saturatedFat100: null,
+    //   fiber100: null,
+    // );
+    final nutriments = quickAddNutriments(
+      kcal: kcal,
+      carbs: carbs,
+      fat: fat,
+      protein: protein,
+      extras: _forkMore.typed,
+      imperial: _forkMore.imperial,
     );
+    // [/fork]
     final meal = MealEntity(
       code: IdGenerator.getUniqueID(),
       name: title,
@@ -405,7 +422,12 @@ class _QuickAddBottomSheetState extends State<QuickAddBottomSheet> {
                 ),
               ),
             ),
-            const SizedBox(height: Dimens.spacing16),
+            // [fork] S616 quick-add-more
+            const SizedBox(height: Dimens.spacing8),
+            QuickAddMoreFields(more: _forkMore),
+            const SizedBox(height: Dimens.spacing8),
+            // const SizedBox(height: Dimens.spacing16),
+            // [/fork]
             Semantics(
               identifier: 'quick-add-submit',
               child: FilledButton(

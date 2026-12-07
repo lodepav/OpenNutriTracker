@@ -87,6 +87,51 @@ void main() {
     );
     expect(corrected.nutrients.keys, ['fat']);
     expect(corrected.name, isNull);
+
+    // The app's name is OFF's localized one; another name or brand there is
+    // a translation or a brand list, not a correction.
+    final named = upload.without(
+      const OffProduct(name: 'Ruisnäkkileipä', brand: 'Fazer', nutrients: same),
+    );
+    expect(named.isEmpty, isTrue);
+  });
+
+  test('an edited product offers only the values the edit changed', () {
+    final edited = OffUpload.fromMeal(_crispbread());
+    // Before the edit: a stale fat the user left alone, protein they fixed,
+    // no fibre.
+    final before = OffUpload(
+      barcode: edited.barcode,
+      nutrients: {
+        'energy-kcal': (350.0, 'kcal'),
+        'fat': (2.5, 'g'),
+        'carbohydrates': (58.0, 'g'),
+        'proteins': (10.0, 'g'),
+        'salt': (1.2, 'g'),
+      },
+    );
+    const there = OffProduct(
+      name: 'Rye crispbread',
+      brand: 'Finn Crisp',
+      nutrients: {
+        'energy-kcal': 350.0,
+        'fat': 3.0,
+        'carbohydrates': 58.0,
+        'proteins': 12.0,
+        'salt': 1.2,
+      },
+    );
+
+    expect(edited.without(there, before: before).nutrients.keys, [
+      'fiber',
+      'proteins',
+    ]);
+    // Without a before (a user's own food) every difference is offered.
+    expect(edited.without(there).nutrients.keys, [
+      'fat',
+      'fiber',
+      'proteins',
+    ]);
   });
 
   test('a value differs only past what is sent: 2 decimals, whole kcal', () {
