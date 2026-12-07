@@ -86,3 +86,4 @@ there before changing anything a line touches. After adding or rewording a decis
 - **D80** A typed search puts the foods the user logged in the last 120 days first, most logged first
 - **D81** An edited Open Food Facts product with a barcode is kept as the user's own food
 - **D82** Quick add can log fibre, sugars, saturated fat, salt and the edit form's minerals and vitamins
+- **D83** Every page shows a day's targets from one function; today's is the adjusted one

@@ -5,6 +5,7 @@ import 'package:opennutritracker/core/domain/entity/intake_entity.dart';
 import 'package:opennutritracker/core/domain/entity/tracked_day_entity.dart';
 import 'package:opennutritracker/core/domain/entity/user_entity.dart';
 import 'package:opennutritracker/core/domain/usecase/get_config_usecase.dart';
+import 'package:opennutritracker/core/domain/usecase/get_tracked_day_usecase.dart';
 import 'package:opennutritracker/core/domain/usecase/get_user_usecase.dart';
 import 'package:opennutritracker/core/styles/app_palette.dart';
 import 'package:opennutritracker/core/utils/calc/day_boundary_calc.dart';
@@ -423,7 +424,8 @@ class NutrientExplorerScreen extends StatefulWidget {
         ),
       ),
     );
-    return locator<TrackedDayRepository>().getTrackedDayByRange(
+    // today's row with its shown targets, as the report read it (D83)
+    return locator<GetTrackedDayUsecase>().getTrackedDaysByRange(
       first,
       endOfDay(last),
     );

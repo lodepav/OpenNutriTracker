@@ -30,9 +30,11 @@ import 'package:opennutritracker/core/utils/widget/calorie_widget_snapshot.dart'
 import 'package:opennutritracker/core/utils/widget/calorie_widget_writer.dart';
 // [fork] S50 macro-widget
 import 'package:opennutritracker/fork/widget/macro_widget.dart';
-import 'package:opennutritracker/fork/goal/carbs_after_overages.dart';
 import 'package:opennutritracker/fork/adaptive/adaptive_service.dart'
     show forkOverageFatShare;
+// [/fork]
+// [fork] S619 day-targets
+import 'package:opennutritracker/fork/goal/day_targets.dart';
 // [/fork]
 // [fork] S182 shared-phase
 import 'package:opennutritracker/fork/phase/shared_phase.dart';
@@ -185,29 +187,42 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
           .fold<int>(0, (sum, ml) => sum + ml);
 
       final user = await _getUserUsecase.getUserData();
-      final totalKcalGoal = await _getKcalGoalUsecase.getKcalGoal(
-        userEntity: user,
+      // [fork] S619 day-targets: today's planned targets from the one
+      // function every page reads (D83), also kept in today's stored row
+      // final totalKcalGoal = await _getKcalGoalUsecase.getKcalGoal(
+      //   userEntity: user,
+      // );
+      // final totalCarbsGoal = await _getMacroGoalUsecase.getCarbsGoal(
+      //   totalKcalGoal,
+      // );
+      // final totalFatsGoal = await _getMacroGoalUsecase.getFatsGoal(
+      //   totalKcalGoal,
+      // );
+      // final totalProteinsGoal = await _getMacroGoalUsecase.getProteinsGoal(
+      //   totalKcalGoal,
+      // );
+      final forkPlanned = await plannedTodayTargets(
+        kcalGoal: _getKcalGoalUsecase,
+        macroGoal: _getMacroGoalUsecase,
+        user: user,
       );
-      final totalCarbsGoal = await _getMacroGoalUsecase.getCarbsGoal(
-        totalKcalGoal,
-      );
-      final totalFatsGoal = await _getMacroGoalUsecase.getFatsGoal(
-        totalKcalGoal,
-      );
-      final totalProteinsGoal = await _getMacroGoalUsecase.getProteinsGoal(
-        totalKcalGoal,
-      );
+      final totalKcalGoal = forkPlanned.kcal;
+      final totalCarbsGoal = forkPlanned.carbs;
+      final totalFatsGoal = forkPlanned.fat;
+      final totalProteinsGoal = forkPlanned.protein;
+      await forkStoreTodayTargets(_addTrackedDayUseCase, loadDay, forkPlanned);
+      // [/fork]
 
       // [fork] S609 carbs-absorb-overages: the widgets show today's carb
       // and fat targets less protein and fat eaten past theirs; the state
-      // keeps the planned ones (D71, D72)
-      final forkGoalsToday = macroGoalsAfterOverages(
-        carbsGoal: totalCarbsGoal,
-        fatGoal: totalFatsGoal,
+      // keeps the planned ones and the bulk's share (D71, D72, D83)
+      final forkOverageShare = await forkOverageFatShare();
+      final forkGoalsToday = dayTargets(
+        planned: forkPlanned,
+        isToday: true,
         protein: totalProteinsIntake,
-        proteinGoal: totalProteinsGoal,
         fat: totalFatsIntake,
-        fatShare: await forkOverageFatShare(),
+        fatShare: forkOverageShare,
       );
       // [/fork]
 
@@ -277,6 +292,7 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
             caloriesProfile: user.caloriesProfile,
           ),
           waterIntakes: waterIntakes,
+          forkOverageFatShare: forkOverageShare, // [fork] S609
         ),
       );
       await _publishCalorieWidget(

@@ -2,6 +2,9 @@ import 'package:opennutritracker/core/data/repository/tracked_day_repository.dar
 // [fork] S62 adaptive-target: activities leave a fork target's goal alone
 import 'package:opennutritracker/fork/adaptive/adaptive_service.dart';
 // [/fork]
+// [fork] S618 day-targets: activities move macros by the user's split
+import 'package:opennutritracker/fork/goal/day_targets.dart';
+// [/fork]
 
 class AddTrackedDayUsecase {
   final TrackedDayRepository _trackedDayRepository;
@@ -103,6 +106,20 @@ class AddTrackedDayUsecase {
     // [fork] S62 adaptive-target: the target leaves activities out (D13)
     if (await forkGoalIgnoresActivities(day)) return;
     // [/fork]
+    // [fork] S618 day-targets: the user's split, not 60/25/15 (D83)
+    final forkSplit = await forkActivityMacros(
+      this,
+      day,
+      carbs: carbsAmount,
+      fat: fatAmount,
+      protein: proteinAmount,
+      raised: true,
+      repository: _trackedDayRepository,
+    );
+    carbsAmount = forkSplit.carbs;
+    fatAmount = forkSplit.fat;
+    proteinAmount = forkSplit.protein;
+    // [/fork]
     await _trackedDayRepository.increaseDayMacroGoal(
       day,
       carbGoal: carbsAmount,
@@ -119,6 +136,20 @@ class AddTrackedDayUsecase {
   }) async {
     // [fork] S62 adaptive-target: the target leaves activities out (D13)
     if (await forkGoalIgnoresActivities(day)) return;
+    // [/fork]
+    // [fork] S618 day-targets: the user's split, not 60/25/15 (D83)
+    final forkSplit = await forkActivityMacros(
+      this,
+      day,
+      carbs: carbsAmount,
+      fat: fatAmount,
+      protein: proteinAmount,
+      raised: false,
+      repository: _trackedDayRepository,
+    );
+    carbsAmount = forkSplit.carbs;
+    fatAmount = forkSplit.fat;
+    proteinAmount = forkSplit.protein;
     // [/fork]
     await _trackedDayRepository.reduceDayMacroGoal(
       day,

@@ -10,6 +10,7 @@ import 'package:opennutritracker/features/home/presentation/bloc/home_bloc.dart'
 import 'package:opennutritracker/features/profile/presentation/utils/profile_display_name.dart';
 import 'package:opennutritracker/features/profile/presentation/widgets/profile_avatar.dart';
 import 'package:opennutritracker/fork/display/display_prefs.dart';
+import 'package:opennutritracker/fork/goal/day_targets.dart';
 import 'package:opennutritracker/fork/trends/trends_widgets.dart'
     show TrendTile, keepUnits;
 import 'package:opennutritracker/fork/units/energy_text.dart';
@@ -134,12 +135,27 @@ class BudgetTile extends StatelessWidget {
   }
 
   Widget _tile(BuildContext context, HomeLoadedState? state) {
-    final macros = state == null
+    // today's targets as every page shows them (D83)
+    final shown = state == null
+        ? null
+        : dayTargets(
+            planned: (
+              kcal: state.totalKcalDaily,
+              carbs: state.totalCarbsGoal,
+              fat: state.totalFatsGoal,
+              protein: state.totalProteinsGoal,
+            ),
+            isToday: true,
+            protein: state.totalProteinsIntake,
+            fat: state.totalFatsIntake,
+            fatShare: state.forkOverageFatShare,
+          );
+    final macros = shown == null
         ? null
         : inMacroOrder(
-            carbs: 'C ${state.totalCarbsGoal.round()}',
-            fat: 'F ${state.totalFatsGoal.round()}',
-            protein: 'P ${state.totalProteinsGoal.round()}',
+            carbs: 'C ${shown.carbs.round()}',
+            fat: 'F ${shown.fat.round()}',
+            protein: 'P ${shown.protein.round()}',
           ).join(' · ');
     return TrendTile(
       id: 'profile-budget',
@@ -152,11 +168,11 @@ class BudgetTile extends StatelessWidget {
         'Calorie goal',
         if (state != null)
           '${energyValue(context, state.totalKcalDaily)} ${energyUnit(context)}',
-        if (state != null)
+        if (shown != null)
           ...inMacroOrder(
-            carbs: '${state.totalCarbsGoal.round()} grams carbs',
-            fat: '${state.totalFatsGoal.round()} grams fat',
-            protein: '${state.totalProteinsGoal.round()} grams protein',
+            carbs: '${shown.carbs.round()} grams carbs',
+            fat: '${shown.fat.round()} grams fat',
+            protein: '${shown.protein.round()} grams protein',
           ),
       ].join(', '),
       hint: 'How it is worked out',

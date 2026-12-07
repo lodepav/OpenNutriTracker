@@ -60,6 +60,10 @@ class HomeLoadedState extends HomeState {
   final int waterMlToday;
   final int waterGoalMl;
   final List<WaterIntakeEntity> waterIntakes;
+  // [fork] S609 carbs-absorb-overages: the bulk's share of protein over that
+  // comes out of fat, for today's targets shown off Home (D72, D83)
+  final double forkOverageFatShare;
+  // [/fork]
 
   const HomeLoadedState({
     required this.showDisclaimerDialog,
@@ -96,6 +100,7 @@ class HomeLoadedState extends HomeState {
     required this.waterIntakes,
     this.showActivityTracking = true,
     this.showMealMacros = true,
+    this.forkOverageFatShare = 0, // [fork] S609
   });
 
   @override
