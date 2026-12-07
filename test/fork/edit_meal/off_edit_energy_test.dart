@@ -62,7 +62,8 @@ void main() {
       sugars100: 0.7,
       saturatedFat100: 0.4,
       fiber100: 12,
-      sodium100: 4,
+      // Salt shows "0.013", which is 5.2 mg: an untouched field keeps 5.
+      sodium100: 5,
     ),
     source: MealSourceEntity.off,
   );
@@ -118,7 +119,7 @@ void main() {
     expect(saved.code, '4750020001605');
     expect(saved.nutriments.energyKcal100, 336);
     expect(saved.nutriments.fiber100, 12);
-    expect(saved.nutriments.sodium100, 4);
+    expect(saved.nutriments.sodium100, 5);
   });
 
   testWidgets('metric edits salt in g; sodium is stored in mg', (
@@ -126,13 +127,14 @@ void main() {
   ) async {
     await pump(tester, product(kcal: 336));
     expect(find.text('Salt'), findsOneWidget);
-    final salt = find.widgetWithText(TextField, '0.01');
+    final salt = find.widgetWithText(TextField, '0.013');
     expect(salt, findsOneWidget);
 
-    await tester.enterText(salt, '0.02');
+    // 3 decimals, as the field shows them.
+    await tester.enterText(salt, '0.005');
     await save(tester);
     final saved = MealEntity.fromMealDBO(library.saves.single);
-    expect(saved.nutriments.sodium100, 8);
+    expect(saved.nutriments.sodium100, 2);
   });
 
   testWidgets('the warning offers the macros\' kcal, and Save takes it', (

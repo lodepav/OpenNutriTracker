@@ -194,7 +194,8 @@ void main() {
     await _enter(tester, 'quick-add-saturatedFat', '2');
     await _enter(tester, 'quick-add-sugars', '12');
     await _enter(tester, 'quick-add-fiber', '4');
-    await _enter(tester, 'quick-add-sodium', '1.2');
+    // Salt takes 3 decimals, as the edit form shows it.
+    await _enter(tester, 'quick-add-sodium', '1.205');
     await _enter(tester, 'quick-add-calcium', '120');
     await _enter(tester, 'quick-add-iron', '2.5');
     await _enter(tester, 'quick-add-potassium', '300');
@@ -208,7 +209,7 @@ void main() {
     expect(n.saturatedFat100, 2);
     expect(n.sugars100, 12);
     expect(n.fiber100, 4);
-    expect(n.sodium100, closeTo(480, 1e-9));
+    expect(n.sodium100, closeTo(482, 1e-9));
     expect(n.calcium100, 120);
     expect(n.iron100, 2.5);
     expect(n.potassium100, 300);

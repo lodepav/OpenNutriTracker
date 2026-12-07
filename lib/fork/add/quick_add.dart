@@ -373,6 +373,9 @@ class QuickAddMoreFields extends StatelessWidget {
                     label: labelled(n).$1,
                     unit: labelled(n).$2,
                     controller: more.fields[n]!,
+                    maxDecimals: n == QuickAddNutrient.sodium && !more.imperial
+                        ? 3
+                        : 2,
                   ),
                 ),
           ],

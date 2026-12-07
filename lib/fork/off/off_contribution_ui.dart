@@ -36,12 +36,15 @@ const _nutrientLabels = {
 /// Returns once the user decided; the upload carries on and reports through
 /// the app's snackbar, with a retry.
 /// [withNutrients] off for a food whose values are not per 100 g (the form's
-/// per-serving mode), which only offers its name and brand.
+/// per-serving mode), which only offers its name and brand. [previous], an
+/// Open Food Facts product before the user's edit, limits the corrections to
+/// the values the edit changed.
 Future<void> offerOffUpload(
   BuildContext context,
   MealEntity meal, {
   Uint8List? labelPhoto,
   bool withNutrients = true,
+  MealEntity? previous,
   OffAccountStore? store,
   OffContributionClient? client,
 }) async {
@@ -65,7 +68,10 @@ Future<void> offerOffUpload(
     messenger.showSnackBar(SnackBar(content: Text(_failureText(error))));
     return;
   }
-  final missing = full.without(there);
+  final missing = full.without(
+    there,
+    before: previous == null ? null : OffUpload.fromMeal(previous),
+  );
   final photo = there.hasNutritionPhoto ? null : labelPhoto;
   if (missing.isEmpty && photo == null) {
     messenger.showSnackBar(
@@ -285,14 +291,8 @@ class _ReviewDialogState extends State<_ReviewDialog> {
               'Clear a value to leave it out.',
             ),
             if (upload.name != null)
-              field(
-                _name,
-                'Name',
-                replaces: widget.there.name,
-                key: const Key('fork-off-name'),
-              ),
-            if (upload.brand != null)
-              field(_brand, 'Brand', replaces: widget.there.brand),
+              field(_name, 'Name', key: const Key('fork-off-name')),
+            if (upload.brand != null) field(_brand, 'Brand'),
             if (_values.isNotEmpty) ...[
               const SizedBox(height: 12),
               Semantics(

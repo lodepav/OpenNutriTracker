@@ -701,7 +701,7 @@ class _EditMealScreenState extends State<EditMealScreen> {
               // FactsRow(label: S.of(context).sodiumLabel, unit: 'mg', controller: _sodiumTextController),
               _usesImperialUnits
                   ? FactsRow(label: S.of(context).sodiumLabel, unit: 'mg', controller: _sodiumTextController)
-                  : FactsRow(label: 'Salt', unit: 'g', controller: _sodiumTextController),
+                  : FactsRow(label: 'Salt', unit: 'g', controller: _sodiumTextController, maxDecimals: 3),
               // [/fork]
           ],
           more: [
@@ -1242,6 +1242,10 @@ class _EditMealScreenState extends State<EditMealScreen> {
           labelPhoto: _forkLabelPhoto,
           // Per serving, with blanks as 0: not figures for the database.
           withNutrients: _formMode != CustomMealFormMode.simple,
+          // An edited OFF product offers only what the edit changed (D81).
+          previous: _mealEntity.source == MealSourceEntity.off
+              ? _mealEntity
+              : null,
         );
       }
       // [/fork]

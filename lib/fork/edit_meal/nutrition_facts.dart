@@ -19,12 +19,16 @@ class FactsRow extends StatelessWidget {
   /// An "of which" row (saturates under fat, sugars under carbohydrate).
   final bool indent;
 
+  /// Decimals the field takes; salt in g needs 3 (D81).
+  final int maxDecimals;
+
   const FactsRow({
     super.key,
     required this.label,
     required this.unit,
     required this.controller,
     this.indent = false,
+    this.maxDecimals = 2,
   });
 
   @override
@@ -59,7 +63,9 @@ class FactsRow extends StatelessWidget {
               child: TextField(
                 controller: controller,
                 textAlign: TextAlign.end,
-                inputFormatters: CustomTextInputFormatter.doubleOnly(),
+                inputFormatters: CustomTextInputFormatter.doubleOnly(
+                  maxDecimals: maxDecimals,
+                ),
                 keyboardType: const TextInputType.numberWithOptions(
                   decimal: true,
                 ),
