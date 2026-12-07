@@ -3,6 +3,7 @@ import 'package:opennutritracker/core/styles/app_palette.dart';
 import 'package:opennutritracker/core/styles/dimens.dart';
 import 'package:opennutritracker/core/domain/usecase/get_config_usecase.dart';
 import 'package:opennutritracker/core/utils/custom_text_input_formatter.dart';
+import 'package:opennutritracker/core/utils/extensions.dart';
 import 'package:opennutritracker/core/utils/locator.dart';
 import 'package:opennutritracker/features/add_meal/domain/entity/meal_nutriments_entity.dart';
 import 'package:opennutritracker/fork/add/logged_bar.dart';
@@ -242,11 +243,6 @@ enum QuickAddNutrient {
   vitaminB12,
 }
 
-double? _amount(String text) {
-  final value = double.tryParse(text.trim().replaceAll(',', '.'));
-  return value == null || value < 0 ? null : value;
-}
-
 /// The entry's nutriments, per 100 g as it is logged at 100 g: the typed
 /// values as they are, except salt (metric) back to sodium in mg. An empty
 /// or unreadable extra stays unknown.
@@ -258,7 +254,7 @@ MealNutrimentsEntity quickAddNutriments({
   Map<QuickAddNutrient, String> extras = const {},
   required bool imperial,
 }) {
-  double? of(QuickAddNutrient n) => _amount(extras[n] ?? '');
+  double? of(QuickAddNutrient n) => (extras[n] ?? '').toLenientDoubleOrNull();
   final sodium = of(QuickAddNutrient.sodium);
   return MealNutrimentsEntity(
     energyKcal100: kcal,

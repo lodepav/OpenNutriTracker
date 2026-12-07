@@ -1,7 +1,12 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:opennutritracker/core/data/data_source/custom_meal_data_source.dart';
 import 'package:opennutritracker/core/data/dbo/meal_dbo.dart';
 import 'package:opennutritracker/core/data/repository/config_repository.dart';
@@ -16,7 +21,9 @@ import 'package:opennutritracker/features/add_meal/domain/entity/meal_entity.dar
 import 'package:opennutritracker/features/add_meal/domain/entity/meal_nutriments_entity.dart';
 import 'package:opennutritracker/features/edit_meal/presentation/bloc/edit_meal_bloc.dart';
 import 'package:opennutritracker/features/edit_meal/presentation/edit_meal_screen.dart';
+import 'package:opennutritracker/fork/off/off_contribution.dart';
 import 'package:opennutritracker/generated/l10n.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:provider/provider.dart';
 
 import '../../helpers/test_l10n.dart';
@@ -68,13 +75,17 @@ void main() {
     source: MealSourceEntity.off,
   );
 
-  Future<void> pump(WidgetTester tester, MealEntity meal) async {
+  Future<void> pump(
+    WidgetTester tester,
+    MealEntity meal, {
+    bool kilojoules = false,
+  }) async {
     tester.view.physicalSize = const Size(1080, 2400);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
       ChangeNotifierProvider<EnergyUnitProvider>(
-        create: (_) => EnergyUnitProvider(),
+        create: (_) => EnergyUnitProvider(usesKilojoules: kilojoules),
         child: MaterialApp(
           localizationsDelegates: const [S.delegate],
           supportedLocales: S.supportedLocales,
@@ -153,6 +164,65 @@ void main() {
     expect(find.text(l10nEn.inconsistentNutritionWarningTitle), findsNothing);
     final saved = MealEntity.fromMealDBO(library.saves.single);
     expect(saved.nutriments.energyKcal100, 338);
+  });
+
+  testWidgets('in kJ the warning offers the macros\' kJ', (tester) async {
+    await pump(tester, product(kcal: 400), kilojoules: true);
+    await save(tester);
+
+    expect(find.text(l10nEn.inconsistentNutritionWarningTitle), findsOneWidget);
+    // 338 kcal is 1414 kJ.
+    await tester.tap(find.text('Use 1414 kJ'));
+    await tester.pumpAndSettle();
+    expect(library.saves, isEmpty);
+    expect(find.widgetWithText(TextField, '1414'), findsOneWidget);
+  });
+
+  testWidgets('a value the edit left alone is no correction for Open Food '
+      'Facts', (tester) async {
+    FlutterSecureStorage.setMockInitialValues({});
+    await OffAccountStore(const FlutterSecureStorage()).save(
+      const OffAccount(enabled: true, userId: 'me', password: 'pw'),
+    );
+    PackageInfo.setMockInitialValues(
+      appName: 'OpenBite',
+      packageName: 'test',
+      version: '1.0',
+      buildNumber: '1',
+      buildSignature: '',
+    );
+    // Open Food Facts has the label, but fat at 3.0 where the cached
+    // product the user opened says 3.3.
+    getIt.registerSingleton<http.Client>(
+      MockClient((request) async {
+        if (request.method != 'GET') return http.Response('{}', 500);
+        return http.Response(
+          jsonEncode({
+            'product': {
+              'product_name': 'Buckwheat crispbread',
+              'nutriments': {
+                'energy-kcal_100g': 336,
+                'carbohydrates_100g': 61,
+                'fat_100g': 3.0,
+                'proteins_100g': 10,
+                'sugars_100g': 0.7,
+                'saturated-fat_100g': 0.4,
+                'fiber_100g': 12,
+                'salt_100g': 0.0125,
+              },
+            },
+          }),
+          200,
+        );
+      }),
+    );
+    await pump(tester, product(kcal: 336));
+    await save(tester);
+
+    expect(library.saves, hasLength(1));
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(find.text('Open Food Facts already has this product'),
+        findsOneWidget);
   });
 }
 

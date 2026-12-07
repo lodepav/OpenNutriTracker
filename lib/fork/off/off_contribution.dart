@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import 'package:opennutritracker/core/utils/app_const.dart';
 import 'package:opennutritracker/core/utils/secure_app_storage_provider.dart';
 import 'package:opennutritracker/features/add_meal/domain/entity/meal_entity.dart';
+import 'package:opennutritracker/fork/units/salt.dart';
 
 /// The user's own Open Food Facts account (backlog: OFF contributions).
 /// Kept in the platform keychain only: the password is a secret, and none
@@ -101,7 +102,7 @@ class OffUpload {
       'sugars': n.sugars100,
       'fiber': n.fiber100,
       'proteins': n.proteins100,
-      'salt': sodium == null ? null : sodium * 2.5 / 1000,
+      'salt': sodium == null ? null : saltGFromSodiumMg(sodium),
       'calcium': n.calcium100,
       'iron': n.iron100,
       'potassium': n.potassium100,
