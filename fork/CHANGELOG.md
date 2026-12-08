@@ -2,6 +2,14 @@
 
 Written by fork/tools/release_notes.dart at each release (D16).
 
+## 1.7.0 · 2026-12-08
+
+Based on OpenNutriTracker 2.7.0.
+
+### New
+
+- Home, Diary and every other page show a day's targets from one function
+
 ## 1.6.0 · 2026-12-07
 
 Based on OpenNutriTracker 2.7.0.
