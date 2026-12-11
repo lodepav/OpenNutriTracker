@@ -2,6 +2,15 @@
 
 Written by fork/tools/release_notes.dart at each release (D16).
 
+## 1.7.1 · 2026-12-11
+
+Based on OpenNutriTracker 2.7.0.
+
+### Fixes and changes
+
+- Diary selection shows the picked foods' nutrients
+- Diary day totals switch between Eaten and Left
+
 ## 1.7.0 · 2026-12-08
 
 Based on OpenNutriTracker 2.7.0.
