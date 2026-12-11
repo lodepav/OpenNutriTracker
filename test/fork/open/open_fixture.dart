@@ -685,6 +685,7 @@ Future<void> disposeOpenFixture(OpenFixture? fixture) async {
   DisplayPrefs.macroOrder.value = DisplayPrefs.upstreamOrder;
   DisplayPrefs.diaryByHour.value = false;
   DisplayPrefs.homeShowsEaten.value = false;
+  DisplayPrefs.diaryShowsEaten.value = true;
   DisplayPrefs.showWater.value = false;
   DisplayPrefs.showFasting.value = false;
   await locator.reset();

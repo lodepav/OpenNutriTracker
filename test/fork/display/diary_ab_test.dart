@@ -281,6 +281,94 @@ void main() {
     );
   });
 
+  test('a day total on Left: what is left of the goal, or how far over', () {
+    expect(
+      dayTotalLabel(
+        name: 'Fat',
+        value: 96,
+        goal: 86,
+        unit: 'g',
+        showsEaten: false,
+      ),
+      'Fat 10 g over',
+    );
+    expect(
+      dayTotalLabel(
+        name: 'Carbs',
+        value: 413,
+        goal: 465,
+        unit: 'g',
+        showsEaten: false,
+      ),
+      'Carbs 52 g left',
+    );
+    expect(
+      dayTotalLabel(
+        name: 'Energy',
+        value: 900,
+        goal: 0,
+        unit: 'kcal',
+        showsEaten: false,
+      ),
+      'Energy 900 kcal',
+    );
+    expect(dayTotalParts(value: 96, goal: 86, unit: 'g', showsEaten: false), [
+      ('10 g', true),
+      (' over', false),
+    ]);
+    expect(dayTotalParts(value: 413, goal: 465, unit: 'g', showsEaten: false), [
+      ('52 g', true),
+      (' left', false),
+    ]);
+    expect(
+      dayTotalParts(value: 900, goal: 0, unit: 'kcal', showsEaten: false),
+      [('900', true), (' kcal', false)],
+    );
+    expect(dayTotalParts(value: 96, goal: 86, unit: 'g', showsEaten: true), [
+      ('96', true),
+      (' / 86 g', false),
+    ]);
+  });
+
+  testWidgets('switched to Left, the day card shows what is left and its '
+      'bars drain', (tester) async {
+    addTearDown(() => DisplayPrefs.diaryShowsEaten.value = true);
+    await tester.pumpWidget(
+      _app(
+        DayTotalsCard(
+          trackedDay: _tracked(),
+          intakes: [
+            _intake(
+              IntakeTypeEntity.lunch,
+              DateTime(2026, 10, 25, 12),
+              grams: 800,
+            ),
+          ],
+        ),
+      ),
+    );
+    expect(find.bySemanticsLabel('Carbs 160 of 250 g'), findsOneWidget);
+    DisplayPrefs.diaryShowsEaten.value = false;
+    await tester.pump();
+    // 800 g at 100 kcal, 20 g carbs and 10 g fat per 100 g.
+    expect(find.bySemanticsLabel('Energy 1200 kcal left'), findsOneWidget);
+    expect(find.bySemanticsLabel('Carbs 90 g left'), findsOneWidget);
+    expect(find.bySemanticsLabel('Fat 10 g over'), findsOneWidget);
+    expect(find.text('90 g left', findRichText: true), findsOneWidget);
+    final bars = tester
+        .widgetList<LinearProgressIndicator>(
+          find.byType(LinearProgressIndicator),
+        )
+        .map((b) => b.value)
+        .toList();
+    // energy 1200 of 2000 left, carbs 90 of 250, fat none, protein 80 of 120
+    expect(bars[0], closeTo(0.6, 1e-9));
+    expect(bars[1], closeTo(0.36, 1e-9));
+    expect(bars[2], 0);
+    expect(bars[3], closeTo(2 / 3, 1e-9));
+    expect(find.byKey(const ValueKey('diary-totals-mode')), findsOneWidget);
+  });
+
   testWidgets('at 2x text the day card is one figure a line', (tester) async {
     tester.view.physicalSize = const Size(412, 915);
     tester.view.devicePixelRatio = 1;

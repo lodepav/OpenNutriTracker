@@ -177,6 +177,7 @@ Future<void> fillForkState({
   await DisplayPrefs.setMacroOrder([Macro.protein, Macro.fat, Macro.carbs]);
   await DisplayPrefs.setDiaryByHour(true);
   await DisplayPrefs.setHomeShowsEaten(true);
+  await DisplayPrefs.setDiaryShowsEaten(false);
   await DisplayPrefs.setShowWater(true);
   await DisplayPrefs.setShowFasting(true);
   await OwnPortions().add(meal, 'my bowl', 180);

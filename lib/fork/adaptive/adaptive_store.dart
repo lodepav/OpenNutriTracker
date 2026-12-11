@@ -554,6 +554,7 @@ class AdaptiveStore {
     'macroOrder',
     'diaryByHour',
     'homeShowsEaten',
+    'diaryShowsEaten',
     'showWater',
     'showFasting',
     'homeTiles',
