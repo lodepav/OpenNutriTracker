@@ -64,7 +64,11 @@ Map<dynamic, Object?> _restored(String name, Map<dynamic, Object?> before) =>
 
 /// Keys whose default is not null, false or empty.
 // isDemoProfile: unset is the default; false is a real mark, and the only one a restore brings back.
-const _ownDefaults = {'keepMealPhotos': true, 'isDemoProfile': null};
+const _ownDefaults = {
+  'keepMealPhotos': true,
+  'isDemoProfile': null,
+  'diaryShowsEaten': true,
+};
 
 /// Null, false, empty, or [AdaptiveSettings]' own default.
 bool _isDefault(String key, Object? value) {

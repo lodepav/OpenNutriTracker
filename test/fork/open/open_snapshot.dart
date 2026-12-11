@@ -153,6 +153,7 @@ class _Snapshot {
       'macroOrder': [for (final m in DisplayPrefs.macroOrder.value) m.name],
       'diaryByHour': DisplayPrefs.diaryByHour.value,
       'homeShowsEaten': DisplayPrefs.homeShowsEaten.value,
+      'diaryShowsEaten': DisplayPrefs.diaryShowsEaten.value,
       'showWater': DisplayPrefs.showWater.value,
       'showFasting': DisplayPrefs.showFasting.value,
     };

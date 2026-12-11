@@ -6,13 +6,16 @@ import 'package:opennutritracker/core/styles/app_palette.dart';
 import 'package:opennutritracker/core/styles/dimens.dart';
 import 'package:opennutritracker/fork/display/week_bars.dart';
 import 'package:opennutritracker/fork/display/display_prefs.dart';
+import 'package:opennutritracker/fork/screens/home/dashboard_widget.dart'
+    show homeRingFill;
 import 'package:opennutritracker/fork/trends/trends_widgets.dart'
     show keepUnits;
 import 'package:opennutritracker/fork/units/energy_text.dart';
 
 /// The Diary's day at a glance (seam S118, MacroFactor's diary header):
 /// how many meals and foods, then the energy and each macro against its
-/// goal, side by side (one a line at a large font), each with a bar.
+/// goal, side by side (one a line at a large font), each with a bar; or,
+/// switched to Left, what is left of each goal with a draining bar.
 class DayTotalsCard extends StatelessWidget {
   final List<IntakeEntity> intakes;
   final TrackedDayEntity trackedDay;
@@ -27,7 +30,12 @@ class DayTotalsCard extends StatelessWidget {
       intakes.fold(0.0, (sum, i) => sum + of(i));
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ValueListenableBuilder<bool>(
+    valueListenable: DisplayPrefs.diaryShowsEaten,
+    builder: (context, showsEaten, _) => _card(context, showsEaten),
+  );
+
+  Widget _card(BuildContext context, bool showsEaten) {
     final palette = paletteOf(context);
     final textTheme = Theme.of(context).textTheme;
     final meals = {for (final i in intakes) i.type}.length;
@@ -37,6 +45,7 @@ class DayTotalsCard extends StatelessWidget {
         value: energyValue(context, kcal),
         goal: energyValue(context, trackedDay.calorieGoal),
         name: 'Energy',
+        showsEaten: showsEaten,
         unit: energyUnit(context),
         // the picked accent as Home's and the food page's energy bars draw it
         color: weekBarColors(
@@ -46,23 +55,26 @@ class DayTotalsCard extends StatelessWidget {
       ),
       ...inMacroOrder(
         carbs: _Total(
-          value: _sum((i) => i.totalCarbsGram).round(),
-          goal: (trackedDay.carbsGoal ?? 0).round(),
+          value: _sum((i) => i.totalCarbsGram),
+          goal: trackedDay.carbsGoal ?? 0,
           name: 'Carbs',
+          showsEaten: showsEaten,
           unit: 'g',
           color: palette.carbsColor,
         ),
         fat: _Total(
-          value: _sum((i) => i.totalFatsGram).round(),
-          goal: (trackedDay.fatGoal ?? 0).round(),
+          value: _sum((i) => i.totalFatsGram),
+          goal: trackedDay.fatGoal ?? 0,
           name: 'Fat',
+          showsEaten: showsEaten,
           unit: 'g',
           color: palette.fatColor,
         ),
         protein: _Total(
-          value: _sum((i) => i.totalProteinsGram).round(),
-          goal: (trackedDay.proteinGoal ?? 0).round(),
+          value: _sum((i) => i.totalProteinsGram),
+          goal: trackedDay.proteinGoal ?? 0,
           name: 'Protein',
+          showsEaten: showsEaten,
           unit: 'g',
           color: palette.proteinColor,
         ),
@@ -80,10 +92,51 @@ class DayTotalsCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              '$meals ${meals == 1 ? 'meal' : 'meals'} · '
-              '${intakes.length} ${intakes.length == 1 ? 'food' : 'foods'}',
-              style: textTheme.labelMedium?.copyWith(color: palette.textMuted),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    '$meals ${meals == 1 ? 'meal' : 'meals'} · '
+                    '${intakes.length} '
+                    '${intakes.length == 1 ? 'food' : 'foods'}',
+                    style: textTheme.labelMedium?.copyWith(
+                      color: palette.textMuted,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: Dimens.spacing8),
+                Semantics(
+                  container: true,
+                  label: 'Totals show',
+                  // Home's Left/Eaten switch, with the Diary's own setting
+                  child: SegmentedButton<bool>(
+                    key: const ValueKey('diary-totals-mode'),
+                    showSelectedIcon: false,
+                    style: const ButtonStyle(
+                      tapTargetSize: MaterialTapTargetSize.padded,
+                    ),
+                    segments: const [
+                      ButtonSegment(
+                        value: false,
+                        label: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text('Left', maxLines: 1),
+                        ),
+                      ),
+                      ButtonSegment(
+                        value: true,
+                        label: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text('Eaten', maxLines: 1),
+                        ),
+                      ),
+                    ],
+                    selected: {showsEaten},
+                    onSelectionChanged: (picked) =>
+                        DisplayPrefs.setDiaryShowsEaten(picked.first),
+                  ),
+                ),
+              ],
             ),
             const SizedBox(height: Dimens.spacing8),
             // Above 1.5x text, as on Home and Trends, one figure a line.
@@ -110,11 +163,13 @@ class DayTotalsCard extends StatelessWidget {
 }
 
 class _Total extends StatelessWidget {
-  final int value;
-  final int goal;
+  // unrounded, so Left counts as Home does
+  final num value;
+  final num goal;
   final String name;
   final String unit;
   final Color color;
+  final bool showsEaten;
 
   const _Total({
     required this.value,
@@ -122,6 +177,7 @@ class _Total extends StatelessWidget {
     required this.name,
     required this.unit,
     required this.color,
+    required this.showsEaten,
   });
 
   @override
@@ -140,17 +196,24 @@ class _Total extends StatelessWidget {
       child: Text.rich(
         maxLines: 1,
         TextSpan(
+          // A target, not a limit: passing it is not coloured,
+          // as on Home and Trends.
           children: [
-            // A target, not a limit: passing it is not coloured,
-            // as on Home and Trends.
-            TextSpan(
-              text: '$value',
-              style: TextStyle(
-                fontWeight: FontWeight.w700,
-                color: palette.textStrong,
+            for (final (text, bold) in dayTotalParts(
+              value: value,
+              goal: goal,
+              unit: unit,
+              showsEaten: showsEaten,
+            ))
+              TextSpan(
+                text: keepUnits(text),
+                style: bold
+                    ? TextStyle(
+                        fontWeight: FontWeight.w700,
+                        color: palette.textStrong,
+                      )
+                    : null,
               ),
-            ),
-            TextSpan(text: keepUnits(goal > 0 ? ' / $goal $unit' : ' $unit')),
           ],
         ),
         style: textTheme.bodySmall?.copyWith(color: palette.textMuted),
@@ -159,7 +222,12 @@ class _Total extends StatelessWidget {
     final bar = ClipRRect(
       borderRadius: BorderRadius.circular(3),
       child: LinearProgressIndicator(
-        value: goal > 0 ? (value / goal).clamp(0.0, 1.0) : 0,
+        // Home's ring fill: filling on Eaten, draining on Left
+        value: homeRingFill(
+          goal: goal.toDouble(),
+          left: (goal - value).toDouble(),
+          showsEaten: showsEaten,
+        ),
         minHeight: 5,
         color: color,
         backgroundColor: palette.surfaceMuted,
@@ -168,7 +236,13 @@ class _Total extends StatelessWidget {
     // Stacked, a name under its bar read as the label of the figure below.
     final stacked = MediaQuery.textScalerOf(context).scale(10) > 15;
     return Semantics(
-      label: dayTotalLabel(name: name, value: value, goal: goal, unit: unit),
+      label: dayTotalLabel(
+        name: name,
+        value: value,
+        goal: goal,
+        unit: unit,
+        showsEaten: showsEaten,
+      ),
       excludeSemantics: true,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: Dimens.spacing4),
@@ -199,15 +273,42 @@ class _Total extends StatelessWidget {
   }
 }
 
-/// A day's total in words, "Fat 96 of 86 g, 10 g over", or with no goal
-/// "Fat 96 g".
+/// A day's total in words, "Fat 96 of 86 g, 10 g over", or on Left
+/// "Fat 10 g over" and "Carbs 52 g left"; with no goal "Fat 96 g".
 String dayTotalLabel({
   required String name,
-  required int value,
-  required int goal,
+  required num value,
+  required num goal,
   required String unit,
+  bool showsEaten = true,
 }) {
-  if (goal <= 0) return '$name $value $unit';
-  final over = value > goal ? ', ${value - goal} $unit over' : '';
-  return '$name $value of $goal $unit$over';
+  final (v, g) = (value.round(), goal.round());
+  if (g <= 0) return '$name $v $unit';
+  if (!showsEaten) {
+    return '$name ${_leftOf(value, goal)} $unit ${v > g ? 'over' : 'left'}';
+  }
+  final over = v > g ? ', ${v - g} $unit over' : '';
+  return '$name $v of $g $unit$over';
+}
+
+/// Home's count (dashboard_widget's _MacroLeft): the unrounded goal less the
+/// unrounded total, rounded once.
+int _leftOf(num value, num goal) => (goal - value).abs().round();
+
+/// A day's total as shown, in (text, bold) parts: "96" " / 86 g", on Left
+/// "52 g" " left" or "10 g" " over"; with no goal nothing is left to count,
+/// so "96" " g" either way.
+List<(String, bool)> dayTotalParts({
+  required num value,
+  required num goal,
+  required String unit,
+  required bool showsEaten,
+}) {
+  final (v, g) = (value.round(), goal.round());
+  if (g <= 0) return [('$v', true), (' $unit', false)];
+  if (showsEaten) return [('$v', true), (' / $g $unit', false)];
+  return [
+    ('${_leftOf(value, goal)} $unit', true),
+    (v > g ? ' over' : ' left', false),
+  ];
 }

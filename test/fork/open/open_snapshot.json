@@ -35,6 +35,7 @@
       ],
       "diaryByHour": true,
       "homeShowsEaten": true,
+      "diaryShowsEaten": true,
       "showWater": true,
       "showFasting": true
     },
@@ -46,6 +47,7 @@
       ],
       "diaryByHour": true,
       "homeShowsEaten": true,
+      "diaryShowsEaten": true,
       "showWater": false,
       "showFasting": false
     },

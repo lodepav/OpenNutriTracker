@@ -20,6 +20,7 @@ abstract final class DisplayPrefs {
   static const _orderKey = 'macroOrder';
   static const _byHourKey = 'diaryByHour';
   static const _homeEatenKey = 'homeShowsEaten';
+  static const _diaryEatenKey = 'diaryShowsEaten';
   static const _showWaterKey = 'showWater';
   static const _showFastingKey = 'showFasting';
 
@@ -32,6 +33,10 @@ abstract final class DisplayPrefs {
   /// Whether Home's ring counts what was eaten rather than what is left
   /// (S119).
   static final homeShowsEaten = ValueNotifier<bool>(false);
+
+  /// Whether the Diary's day totals count what was eaten rather than what
+  /// is left; its own switch, Eaten as it always showed until switched.
+  static final diaryShowsEaten = ValueNotifier<bool>(true);
 
   /// Whether water and fasting show at all (S144): off, their tiles, rows
   /// and cards go; what was logged stays. Off until switched on (the user,
@@ -54,6 +59,7 @@ abstract final class DisplayPrefs {
     macroOrder.value = parseOrder(box.get(_orderKey));
     diaryByHour.value = box.get(_byHourKey) == true;
     homeShowsEaten.value = box.get(_homeEatenKey) == true;
+    diaryShowsEaten.value = box.get(_diaryEatenKey) != false;
     showWater.value = box.get(_showWaterKey) == true;
     showFasting.value = box.get(_showFastingKey) == true;
   }
@@ -71,6 +77,11 @@ abstract final class DisplayPrefs {
   static Future<void> setHomeShowsEaten(bool on) async {
     homeShowsEaten.value = on;
     await (await _box()).put(_homeEatenKey, on);
+  }
+
+  static Future<void> setDiaryShowsEaten(bool on) async {
+    diaryShowsEaten.value = on;
+    await (await _box()).put(_diaryEatenKey, on);
   }
 
   static Future<void> setShowWater(bool on) async {

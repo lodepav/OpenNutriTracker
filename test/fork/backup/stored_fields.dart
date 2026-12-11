@@ -75,6 +75,7 @@ const storedFields = <String, Map<String, StoredField>>{
     'macroOrder': backedUp,
     'diaryByHour': backedUp,
     'homeShowsEaten': backedUp,
+    'diaryShowsEaten': backedUp,
     'showWater': backedUp,
     'showFasting': backedUp,
     'homeTiles': backedUp,

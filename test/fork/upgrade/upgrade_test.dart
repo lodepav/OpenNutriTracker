@@ -351,6 +351,7 @@ final _fieldReaders = <String, Map<String, Future<Object?> Function()>>{
     ],
     'diaryByHour': () async => DisplayPrefs.diaryByHour.value,
     'homeShowsEaten': () async => DisplayPrefs.homeShowsEaten.value,
+    'diaryShowsEaten': () async => DisplayPrefs.diaryShowsEaten.value,
     'showWater': () async => DisplayPrefs.showWater.value,
     'showFasting': () async => DisplayPrefs.showFasting.value,
     'homeTiles': () => _layout(homeTilesKey),
