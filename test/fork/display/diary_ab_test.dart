@@ -324,6 +324,21 @@ void main() {
       dayTotalParts(value: 900, goal: 0, unit: 'kcal', showsEaten: false),
       [('900', true), (' kcal', false)],
     );
+    // Left of the unrounded goal and total, as Home counts it: 29, not 443-413
+    expect(
+      dayTotalParts(value: 413.4, goal: 442.6, unit: 'g', showsEaten: false),
+      [('29 g', true), (' left', false)],
+    );
+    expect(
+      dayTotalLabel(
+        name: 'Carbs',
+        value: 413.4,
+        goal: 442.6,
+        unit: 'g',
+        showsEaten: false,
+      ),
+      'Carbs 29 g left',
+    );
     expect(dayTotalParts(value: 96, goal: 86, unit: 'g', showsEaten: true), [
       ('96', true),
       (' / 86 g', false),

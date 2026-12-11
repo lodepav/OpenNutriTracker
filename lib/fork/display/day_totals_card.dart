@@ -55,24 +55,24 @@ class DayTotalsCard extends StatelessWidget {
       ),
       ...inMacroOrder(
         carbs: _Total(
-          value: _sum((i) => i.totalCarbsGram).round(),
-          goal: (trackedDay.carbsGoal ?? 0).round(),
+          value: _sum((i) => i.totalCarbsGram),
+          goal: trackedDay.carbsGoal ?? 0,
           name: 'Carbs',
           showsEaten: showsEaten,
           unit: 'g',
           color: palette.carbsColor,
         ),
         fat: _Total(
-          value: _sum((i) => i.totalFatsGram).round(),
-          goal: (trackedDay.fatGoal ?? 0).round(),
+          value: _sum((i) => i.totalFatsGram),
+          goal: trackedDay.fatGoal ?? 0,
           name: 'Fat',
           showsEaten: showsEaten,
           unit: 'g',
           color: palette.fatColor,
         ),
         protein: _Total(
-          value: _sum((i) => i.totalProteinsGram).round(),
-          goal: (trackedDay.proteinGoal ?? 0).round(),
+          value: _sum((i) => i.totalProteinsGram),
+          goal: trackedDay.proteinGoal ?? 0,
           name: 'Protein',
           showsEaten: showsEaten,
           unit: 'g',
@@ -163,8 +163,9 @@ class DayTotalsCard extends StatelessWidget {
 }
 
 class _Total extends StatelessWidget {
-  final int value;
-  final int goal;
+  // unrounded, so Left counts as Home does
+  final num value;
+  final num goal;
   final String name;
   final String unit;
   final Color color;
@@ -276,35 +277,38 @@ class _Total extends StatelessWidget {
 /// "Fat 10 g over" and "Carbs 52 g left"; with no goal "Fat 96 g".
 String dayTotalLabel({
   required String name,
-  required int value,
-  required int goal,
+  required num value,
+  required num goal,
   required String unit,
   bool showsEaten = true,
 }) {
-  if (goal <= 0) return '$name $value $unit';
+  final (v, g) = (value.round(), goal.round());
+  if (g <= 0) return '$name $v $unit';
   if (!showsEaten) {
-    return value > goal
-        ? '$name ${value - goal} $unit over'
-        : '$name ${goal - value} $unit left';
+    return '$name ${_leftOf(value, goal)} $unit ${v > g ? 'over' : 'left'}';
   }
-  final over = value > goal ? ', ${value - goal} $unit over' : '';
-  return '$name $value of $goal $unit$over';
+  final over = v > g ? ', ${v - g} $unit over' : '';
+  return '$name $v of $g $unit$over';
 }
+
+/// Home's count (dashboard_widget's _MacroLeft): the unrounded goal less the
+/// unrounded total, rounded once.
+int _leftOf(num value, num goal) => (goal - value).abs().round();
 
 /// A day's total as shown, in (text, bold) parts: "96" " / 86 g", on Left
 /// "52 g" " left" or "10 g" " over"; with no goal nothing is left to count,
 /// so "96" " g" either way.
 List<(String, bool)> dayTotalParts({
-  required int value,
-  required int goal,
+  required num value,
+  required num goal,
   required String unit,
   required bool showsEaten,
 }) {
-  if (goal <= 0) return [('$value', true), (' $unit', false)];
-  if (showsEaten) return [('$value', true), (' / $goal $unit', false)];
-  final over = value > goal;
+  final (v, g) = (value.round(), goal.round());
+  if (g <= 0) return [('$v', true), (' $unit', false)];
+  if (showsEaten) return [('$v', true), (' / $g $unit', false)];
   return [
-    ('${(goal - value).abs()} $unit', true),
-    (over ? ' over' : ' left', false),
+    ('${_leftOf(value, goal)} $unit', true),
+    (v > g ? ' over' : ' left', false),
   ];
 }
