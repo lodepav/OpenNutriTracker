@@ -8,6 +8,7 @@ import 'package:opennutritracker/core/utils/hive_db_provider.dart';
 import 'package:opennutritracker/core/utils/locator.dart';
 import 'package:opennutritracker/features/home/domain/entity/shared_meal_payload.dart';
 import 'package:opennutritracker/fork/copy/copy_ui.dart';
+import 'package:opennutritracker/fork/copy/selection_nutrients.dart';
 import 'package:opennutritracker/fork/layout/width_cap.dart';
 import 'package:opennutritracker/generated/l10n.dart';
 
@@ -70,8 +71,8 @@ class DiarySelection extends ChangeNotifier {
 }
 
 /// The bar under the Diary while selecting: how many, Copy, Move and Delete
-/// for them all, and under More, Share, and Edit for one, the tap path
-/// beside a food's long-press.
+/// for them all, and under More, Nutrients (which keeps the selection),
+/// Share, and Edit for one, the tap path beside a food's long-press.
 class DiarySelectionBar extends StatelessWidget {
   final DiarySelection selection;
 
@@ -151,6 +152,15 @@ class DiarySelectionBar extends StatelessWidget {
                   title: Text('Edit'),
                 ),
               ),
+            // not through act: the foods stay picked to copy or move next
+            PopupMenuItem(
+              key: const Key('fork-selection-nutrients'),
+              onTap: () => showSelectionNutrients(context, selection.picked),
+              child: const ListTile(
+                leading: Icon(Icons.analytics_outlined),
+                title: Text('Nutrients'),
+              ),
+            ),
             PopupMenuItem(
               key: const Key('fork-selection-share'),
               value: (picked) => shareIntakes(context, picked),
